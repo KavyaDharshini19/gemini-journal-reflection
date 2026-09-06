@@ -1,0 +1,389 @@
+import React, { useState, useEffect } from 'react';
+import { auth, database } from './firebase';
+import { JournalInteraction, AuthUserProfile, VaultSecuritySettings } from './types';
+import { LandingPage } from './components/LandingPage';
+import { Sidebar } from './components/Sidebar';
+import { JournalEditor } from './components/JournalEditor';
+import { CalendarView } from './components/CalendarView';
+import { MoodAnalytics } from './components/MoodAnalytics';
+import { HiddenVaultView } from './components/HiddenVaultView';
+import { VaultPinModal } from './components/VaultPinModal';
+import { AlertTriangle, ShieldCheck, Sparkles } from 'lucide-react';
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<AuthUserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [interactions, setInteractions] = useState<JournalInteraction[]>([]);
+  const [activeInteractionId, setActiveInteractionId] = useState<string | null>(null);
+  const [isLoadingInteractions, setIsLoadingInteractions] = useState(false);
+  const [currentView, setCurrentView] = useState<'editor' | 'calendar' | 'analytics' | 'vault'>('editor');
+
+  // Vault Security & Unlock State
+  const [isVaultUnlocked, setIsVaultUnlocked] = useState(false);
+  const [vaultSecurity, setVaultSecurity] = useState<VaultSecuritySettings | null>(null);
+  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  const [pinModalMode, setPinModalMode] = useState<'setup' | 'unlock' | 'change'>('unlock');
+
+  // Subscribe to auth state
+  useEffect(() => {
+    const unsubscribe = auth.subscribe((user) => {
+      setCurrentUser(user);
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // When currentUser changes, reload isolated interactions and vault security strictly for this user
+  useEffect(() => {
+    if (!currentUser) {
+      setInteractions([]);
+      setActiveInteractionId(null);
+      setIsVaultUnlocked(false);
+      setVaultSecurity(null);
+      return;
+    }
+
+    let isMounted = true;
+    const fetchUserData = async () => {
+      setIsLoadingInteractions(true);
+      try {
+        const [userEntries, secSettings] = await Promise.all([
+          database.getUserInteractions(currentUser.uid),
+          database.getVaultSecurity(currentUser.uid),
+        ]);
+
+        if (isMounted) {
+          setInteractions(userEntries);
+          setVaultSecurity(secSettings);
+          const firstVisible = userEntries.find((e) => !e.isHidden) || userEntries[0];
+          if (firstVisible) {
+            setActiveInteractionId(firstVisible.id);
+          } else {
+            // Scaffold initial blank entry
+            createNewInteraction('reflect');
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch user interactions:', err);
+      } finally {
+        if (isMounted) setIsLoadingInteractions(false);
+      }
+    };
+
+    fetchUserData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser?.uid]);
+
+  const handleSignInGoogle = async () => {
+    try {
+      setAuthLoading(true);
+      setAuthError(null);
+      const user = await auth.signInWithGoogle();
+      setCurrentUser(user);
+    } catch (err: any) {
+      console.error('Sign-in error:', err);
+      setAuthError(err.message || 'Sign in encountered an error.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleQuickDemoUser = async (name: string, email: string) => {
+    try {
+      setAuthLoading(true);
+      setAuthError(null);
+      const user = await auth.signInAsUser(name, email);
+      setCurrentUser(user);
+    } catch (err: any) {
+      setAuthError(err.message || 'Error logging into demo user.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await auth.signOut();
+    setCurrentUser(null);
+    setInteractions([]);
+    setActiveInteractionId(null);
+    setIsVaultUnlocked(false);
+    setVaultSecurity(null);
+  };
+
+  const createNewInteraction = (mode: 'reflect' | 'summarize' | 'brainstorm' = 'reflect') => {
+    if (!currentUser) return;
+
+    const newId = 'entry_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+    const newEntry: JournalInteraction = {
+      id: newId,
+      userId: currentUser.uid,
+      title: 'New Reflection',
+      mode,
+      messages: [],
+      tags: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      isHidden: false,
+    };
+
+    setInteractions((prev) => [newEntry, ...prev]);
+    setActiveInteractionId(newId);
+    setCurrentView('editor');
+
+    // Save to Firestore / local storage immediately
+    database.saveInteraction(currentUser.uid, newEntry).catch((err) => {
+      console.warn('Initial save warning:', err);
+    });
+  };
+
+  const createNewHiddenInteraction = (mode: 'reflect' | 'summarize' | 'brainstorm' = 'reflect') => {
+    if (!currentUser) return;
+
+    const newId = 'entry_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+    const newEntry: JournalInteraction = {
+      id: newId,
+      userId: currentUser.uid,
+      title: 'Confidential Reflection',
+      mode,
+      messages: [],
+      tags: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      isHidden: true,
+    };
+
+    setInteractions((prev) => [newEntry, ...prev]);
+    setActiveInteractionId(newId);
+    setCurrentView('editor');
+
+    database.saveInteraction(currentUser.uid, newEntry).catch((err) => {
+      console.warn('Initial hidden save warning:', err);
+    });
+  };
+
+  const handleUpdateInteraction = async (updated: JournalInteraction) => {
+    if (!currentUser) return;
+
+    setInteractions((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    );
+
+    // Guaranteed Transaction Verification (Input-to-Save Completeness)
+    await database.saveInteraction(currentUser.uid, updated);
+  };
+
+  const handleDeleteInteraction = async (id: string) => {
+    if (!currentUser) return;
+
+    await database.deleteInteraction(currentUser.uid, id);
+
+    setInteractions((prev) => {
+      const filtered = prev.filter((i) => i.id !== id);
+      if (activeInteractionId === id) {
+        const nextVisible = filtered.find((i) => (isVaultUnlocked ? true : !i.isHidden));
+        setActiveInteractionId(nextVisible?.id || null);
+      }
+      return filtered;
+    });
+  };
+
+  const handleUnhideInteraction = async (entry: JournalInteraction) => {
+    if (!currentUser) return;
+
+    const updated: JournalInteraction = {
+      ...entry,
+      isHidden: false,
+      updatedAt: Date.now(),
+    };
+
+    await handleUpdateInteraction(updated);
+  };
+
+  const handleOpenVaultTrigger = () => {
+    if (isVaultUnlocked) {
+      setCurrentView('vault');
+    } else if (!vaultSecurity?.hasPin) {
+      setPinModalMode('setup');
+      setIsPinModalOpen(true);
+    } else {
+      setPinModalMode('unlock');
+      setIsPinModalOpen(true);
+    }
+  };
+
+  const handleLockVault = () => {
+    setIsVaultUnlocked(false);
+    if (currentView === 'vault') {
+      setCurrentView('editor');
+    }
+    // If the active interaction was hidden, switch away from it
+    const active = interactions.find((i) => i.id === activeInteractionId);
+    if (active?.isHidden) {
+      const firstPublic = interactions.find((i) => !i.isHidden);
+      setActiveInteractionId(firstPublic?.id || null);
+    }
+  };
+
+  const handlePinModalSuccess = () => {
+    setIsVaultUnlocked(true);
+    setIsPinModalOpen(false);
+    setCurrentView('vault');
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center font-serif">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-9 h-9 rounded-full border-2 border-[#262626] border-t-[#D4AF37] animate-spin" />
+          <span className="text-xs text-[#888888] font-sans tracking-widest uppercase text-[10px]">
+            Initializing secure session...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // Not signed in -> Landing Page
+  if (!currentUser) {
+    return (
+      <LandingPage
+        onSignIn={handleSignInGoogle}
+        onQuickDemoUser={handleQuickDemoUser}
+        loading={authLoading}
+        errorMessage={authError}
+      />
+    );
+  }
+
+  // Filtered lists based on hidden attribute & vault state
+  const unhiddenInteractions = interactions.filter((i) => !i.isHidden);
+  const hiddenInteractions = interactions.filter((i) => i.isHidden === true);
+
+  // Active interaction: when vault is locked, cannot view hidden reflections
+  const visibleInteractions = isVaultUnlocked ? interactions : unhiddenInteractions;
+  const activeInteraction = visibleInteractions.find((i) => i.id === activeInteractionId) || visibleInteractions[0];
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-[#0A0A0A] text-[#E0E0E0] font-serif selection:bg-[#D4AF37] selection:text-black">
+      {/* Sidebar: Entry History & Navigation */}
+      <Sidebar
+        interactions={unhiddenInteractions}
+        activeId={activeInteraction?.id || null}
+        currentView={currentView}
+        onViewChange={setCurrentView}
+        onSelect={(entry) => {
+          setActiveInteractionId(entry.id);
+          setCurrentView('editor');
+        }}
+        onNew={(mode) => {
+          createNewInteraction(mode);
+          setCurrentView('editor');
+        }}
+        onDelete={handleDeleteInteraction}
+        userDisplayName={currentUser.displayName || 'Journaler'}
+        userEmail={currentUser.email || 'user@isolated.domain'}
+        onSignOut={handleSignOut}
+        hiddenCount={hiddenInteractions.length}
+        isVaultUnlocked={isVaultUnlocked}
+        onOpenVault={handleOpenVaultTrigger}
+        onLockVault={handleLockVault}
+      />
+
+      {/* Main Content Area: Journal Editor OR Calendar View OR Mood Analytics OR Hidden Vault */}
+      {currentView === 'vault' ? (
+        <HiddenVaultView
+          hiddenInteractions={hiddenInteractions}
+          onSelectEntry={(entry) => {
+            setActiveInteractionId(entry.id);
+            setCurrentView('editor');
+          }}
+          onNewHiddenEntry={() => createNewHiddenInteraction('reflect')}
+          onUnhideEntry={handleUnhideInteraction}
+          onDeleteEntry={handleDeleteInteraction}
+          onLockVault={handleLockVault}
+          onChangePin={() => {
+            setPinModalMode('change');
+            setIsPinModalOpen(true);
+          }}
+          onBackToJournal={() => setCurrentView('editor')}
+        />
+      ) : currentView === 'calendar' ? (
+        <CalendarView
+          interactions={visibleInteractions}
+          onSelectEntry={(entry) => {
+            setActiveInteractionId(entry.id);
+            setCurrentView('editor');
+          }}
+          onNewEntry={(mode) => {
+            createNewInteraction(mode);
+            setCurrentView('editor');
+          }}
+        />
+      ) : currentView === 'analytics' ? (
+        <MoodAnalytics
+          interactions={visibleInteractions}
+          onSelectEntry={(entry) => {
+            setActiveInteractionId(entry.id);
+            setCurrentView('editor');
+          }}
+          onNewEntry={(mode) => {
+            createNewInteraction(mode);
+            setCurrentView('editor');
+          }}
+        />
+      ) : activeInteraction ? (
+        <JournalEditor
+          key={activeInteraction.id}
+          interaction={activeInteraction}
+          onUpdateInteraction={handleUpdateInteraction}
+          userId={currentUser.uid}
+          onOpenCalendar={() => setCurrentView('calendar')}
+          onOpenAnalytics={() => setCurrentView('analytics')}
+          hasVaultPin={Boolean(vaultSecurity?.hasPin)}
+          onRequestPinSetup={() => {
+            setPinModalMode('setup');
+            setIsPinModalOpen(true);
+          }}
+          onOpenVault={handleOpenVaultTrigger}
+        />
+      ) : (
+        <div className="flex-1 flex flex-col items-center justify-center bg-[#050505] text-[#777777] p-8">
+          <Sparkles className="w-8 h-8 text-[#D4AF37] mb-3" />
+          <p className="text-sm font-serif text-[#CCCCCC] mb-4">No active reflection open</p>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => createNewInteraction('reflect')}
+              className="px-5 py-2.5 rounded-sm bg-[#D4AF37] text-black font-sans font-bold text-xs uppercase tracking-widest cursor-pointer hover:bg-[#E5C158] transition-colors"
+            >
+              Create New Reflection
+            </button>
+            <button
+              onClick={() => setCurrentView('calendar')}
+              className="px-5 py-2.5 rounded-sm bg-[#161616] border border-[#2B2B2B] text-[#CCCCCC] font-sans font-medium text-xs uppercase tracking-wider cursor-pointer hover:border-[#D4AF37] hover:text-[#D4AF37] transition-colors"
+            >
+              Open Calendar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Vault PIN Setup / Unlock Modal */}
+      {isPinModalOpen && (
+        <VaultPinModal
+          isOpen={isPinModalOpen}
+          mode={pinModalMode}
+          securitySettings={vaultSecurity || { hasPin: false }}
+          userId={currentUser.uid}
+          onSuccess={handlePinModalSuccess}
+          onSecurityUpdated={(newSec) => setVaultSecurity(newSec)}
+          onClose={() => setIsPinModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

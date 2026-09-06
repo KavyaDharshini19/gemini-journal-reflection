@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "Interaction": {
+      "title": "Interaction",
+      "description": "A user-authored journaling or reflection session, isolated to its owner",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the interaction"
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID of the owner"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the reflection"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["reflect", "summarize", "brainstorm"],
+          "description": "Interaction mode"
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Custom organizational tags for the reflection"
+        },
+        "mood": {
+          "type": "string",
+          "description": "Inferred emotional mood state from server-side summarization (e.g. hopeful, stressed, curious)"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Executive summary of the session"
+        },
+        "isHidden": {
+          "type": "boolean",
+          "description": "Whether this journal reflection is hidden in the password-protected private vault"
+        },
+        "messages": {
+          "type": "array",
+          "description": "Conversation turns between user and Gemini model"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Unix timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix timestamp of last modification"
+        }
+      },
+      "required": ["id", "userId", "title", "mode", "messages", "createdAt", "updatedAt"]
+    },
+    "VaultSecurity": {
+      "title": "VaultSecurity",
+      "description": "User security credentials for the PIN-authenticated private hidden vault",
+      "type": "object",
+      "properties": {
+        "pinHash": {
+          "type": "string",
+          "description": "Cryptographic SHA-256 hash of the vault PIN"
+        },
+        "pinSalt": {
+          "type": "string",
+          "description": "Per-user random cryptographic salt"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix timestamp of last PIN change"
+        }
+      },
+      "required": ["pinHash", "pinSalt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/interactions/{interactionId}": {
+      "schema": "Interaction",
+      "description": "Owner-isolated journal interaction documents"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": "VaultSecurity",
+      "description": "Owner-isolated security settings and vault credentials"
+    }
+  }
+}
