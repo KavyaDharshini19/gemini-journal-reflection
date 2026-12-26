@@ -23,3 +23,9 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #D4AF37;
 }
+
+/* mobile-safeguards */
+html, body { overflow-x: hidden; }
+@media (max-width: 767px) {
+  input, textarea, select { font-size: 16px !important; }
+}

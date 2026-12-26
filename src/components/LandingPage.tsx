@@ -4,14 +4,12 @@ import { Sparkles, ShieldCheck, Database, BookOpen, KeyRound, ArrowRight } from 
 
 interface LandingProps {
   onSignIn: () => Promise<void>;
-  onQuickDemoUser: (name: string, email: string) => Promise<void>;
   loading: boolean;
   errorMessage?: string | null;
 }
 
 export const LandingPage: React.FC<LandingProps> = ({
   onSignIn,
-  onQuickDemoUser,
   loading,
   errorMessage,
 }) => {
@@ -32,24 +30,6 @@ export const LandingPage: React.FC<LandingProps> = ({
                 Gemini 3.6 Flash &bull; Firestore
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              id="landing-nav-signin-btn"
-              onClick={onSignIn}
-              disabled={loading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-[11px] uppercase tracking-widest font-sans font-bold rounded-sm bg-[#D4AF37] text-black hover:bg-[#E5C158] active:scale-98 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
-            >
-              {loading ? (
-                <span className="inline-block w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-              ) : (
-                <>
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>Sign In</span>
-                </>
-              )}
-            </button>
           </div>
         </div>
       </header>
@@ -113,53 +93,6 @@ export const LandingPage: React.FC<LandingProps> = ({
             <ArrowRight className="w-4 h-4 text-black" />
           </button>
         </motion.div>
-
-        {/* Multi-User Isolation Tester Card */}
-        <div className="w-full max-w-xl p-6 rounded-sm bg-[#111111] border border-[#222222] text-left mb-14">
-          <div className="flex items-center justify-between mb-3 border-b border-[#1E1E1E] pb-3">
-            <span className="text-[10px] font-sans font-medium uppercase tracking-widest text-[#D4AF37] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Multi-User Isolation Switcher
-            </span>
-            <span className="text-[10px] font-sans uppercase tracking-widest text-[#555555]">Strict UID Path Scoping</span>
-          </div>
-          <p className="text-xs text-[#888888] mb-4 font-sans leading-relaxed">
-            Verify that journal records written by one identity can never be accessed or viewed by another identity:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              id="test-user-kavya-btn"
-              onClick={() => onQuickDemoUser('Kavya Dharshini', 'kavya2000dharshini@gmail.com')}
-              className="flex items-center gap-3 p-3 rounded-sm bg-[#161616] border border-[#2B2B2B] hover:border-[#D4AF37] transition-all text-left cursor-pointer group"
-            >
-              <div className="w-8 h-8 rounded-full bg-[#D4AF37] text-black flex items-center justify-center font-bold text-xs font-sans">
-                KD
-              </div>
-              <div className="overflow-hidden">
-                <div className="text-xs font-sans font-medium text-[#E0E0E0] group-hover:text-[#D4AF37] transition-colors truncate">
-                  Kavya Dharshini
-                </div>
-                <div className="text-[10px] text-[#666666] font-mono truncate">kavya2000dharshini@gmail.com</div>
-              </div>
-            </button>
-
-            <button
-              id="test-user-alex-btn"
-              onClick={() => onQuickDemoUser('Alex Mercer', 'alex.mercer@example.com')}
-              className="flex items-center gap-3 p-3 rounded-sm bg-[#161616] border border-[#2B2B2B] hover:border-[#D4AF37] transition-all text-left cursor-pointer group"
-            >
-              <div className="w-8 h-8 rounded-full bg-[#2A2A2A] border border-[#444444] text-[#D4AF37] flex items-center justify-center font-bold text-xs font-sans">
-                AM
-              </div>
-              <div className="overflow-hidden">
-                <div className="text-xs font-sans font-medium text-[#E0E0E0] group-hover:text-[#D4AF37] transition-colors truncate">
-                  Alex Mercer (Alt User)
-                </div>
-                <div className="text-[10px] text-[#666666] font-mono truncate">alex.mercer@example.com</div>
-              </div>
-            </button>
-          </div>
-        </div>
 
         {/* Feature Highlights Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full text-left font-serif">

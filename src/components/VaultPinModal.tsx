@@ -72,6 +72,20 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
     return () => clearInterval(interval);
   }, [lockoutRemaining]);
 
+    // When the lockout ends, clear the stale error and give a fresh set of attempts
+    const wasLocked = useRef(false);
+    useEffect(() => {
+      if (lockoutRemaining > 0) {
+        wasLocked.current = true;
+        return;
+      }
+      if (wasLocked.current) {
+        wasLocked.current = false;
+        setError(null);
+        setFailedAttempts(0);
+      }
+    }, [lockoutRemaining]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -395,7 +409,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
 
         {/* Security Hygiene Notice */}
         <p className="text-[10px] text-center text-[#555555] font-mono mt-4">
-          Encrypted client-side with salted SHA-256 • Zero plaintext storage
+          PIN-protected on this device with a salted hash • Zero plaintext storage
         </p>
       </div>
     </div>

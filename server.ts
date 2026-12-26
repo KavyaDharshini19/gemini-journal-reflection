@@ -1,3 +1,5 @@
+import { initializeApp, getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -128,6 +130,13 @@ app.get('/api/health', (_req: Request, res: Response) => {
 // Gemini Reflect / Chat / Summarize Endpoint
 app.post('/api/gemini/reflect', async (req: Request, res: Response) => {
   try {
+    try {
+      await verifyAuthToken(req.headers.authorization);
+    } catch {
+      res.status(401).json({ error: 'Authentication required. Please sign in again.' });
+      return;
+    }
+
     const data = req.body && typeof req.body === 'object' ? req.body : {};
     const prompt = typeof data.prompt === 'string' ? data.prompt.trim() : '';
     const history = Array.isArray(data.history) ? data.history : [];
@@ -195,7 +204,10 @@ interface VerifiedAuth {
   email?: string;
 }
 
-function verifyAuthToken(authHeader: string | undefined): VerifiedAuth {
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'project-3411f6cd-5bd5-4def-95d';
+const adminApp = getApps().length ? getApps()[0] : initializeApp({ projectId: FIREBASE_PROJECT_ID });
+
+async function verifyAuthToken(authHeader: string | undefined): Promise<VerifiedAuth> {
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     throw new Error('Authentication required. Missing or malformed Authorization header.');
   }
@@ -203,39 +215,11 @@ function verifyAuthToken(authHeader: string | undefined): VerifiedAuth {
   if (!token) {
     throw new Error('Empty Bearer token.');
   }
-
-  // Support local demo/preview sandbox token
-  if (token.startsWith('demo-token-')) {
-    const uid = token.replace('demo-token-', '').trim();
-    if (!uid) throw new Error('Invalid demo token identifier.');
-    return { uid };
-  }
-
-  // Parse JWT payload safely
-  const parts = token.split('.');
-  if (parts.length !== 3) {
-    throw new Error('Invalid token structure.');
-  }
-
   try {
-    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
-    const now = Math.floor(Date.now() / 1000);
-
-    if (payload.exp && payload.exp < now) {
-      throw new Error('Authentication token has expired.');
-    }
-
-    const uid = payload.user_id || payload.sub;
-    if (!uid) {
-      throw new Error('Token does not contain a valid user identity.');
-    }
-
-    return {
-      uid: String(uid),
-      email: payload.email ? String(payload.email) : undefined,
-    };
-  } catch (err: any) {
-    throw new Error(`Token verification failed: ${err.message}`);
+    const decoded = await getAuth(adminApp).verifyIdToken(token);
+    return { uid: decoded.uid, email: decoded.email };
+  } catch {
+    throw new Error('Invalid or expired authentication token.');
   }
 }
 
@@ -251,7 +235,7 @@ function sanitizeText(str: unknown, maxLen = 15000): string {
 app.post('/api/export/pdf', async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
-    const verifiedAuth = verifyAuthToken(authHeader);
+    const verifiedAuth = await verifyAuthToken(authHeader);
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawEntries = Array.isArray(body.entries) ? body.entries : [];
@@ -365,7 +349,7 @@ app.post('/api/export/pdf', async (req: Request, res: Response) => {
 app.post('/api/export/txt', async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
-    const verifiedAuth = verifyAuthToken(authHeader);
+    const verifiedAuth = await verifyAuthToken(authHeader);
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawEntries = Array.isArray(body.entries) ? body.entries : [];
@@ -447,9 +431,23 @@ async function start() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, {
+      etag: false,
+      lastModified: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.includes('/assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else {
+          res.setHeader('Cache-Control', 'no-store');
+        }
+      },
+    }));
+    app.get('/assets/*', (_req: Request, res: Response) => {
+      res.status(404).end();
+    });
     app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      res.setHeader('Cache-Control', 'no-store');
+      res.sendFile(path.join(distPath, 'index.html'), { etag: false, lastModified: false });
     });
   }
 

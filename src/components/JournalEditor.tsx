@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { JournalInteraction, ChatMessage } from '../types';
 import { formatDate, sanitizeTag } from '../utils/helpers';
 import { getMoodColor } from '../utils/moodAnalytics';
+import { auth } from '../firebase';
 import {
   Sparkles,
   Send,
@@ -23,8 +24,7 @@ import {
   Smile,
   Lock,
   Unlock,
-  ShieldCheck,
-} from 'lucide-react';
+  ShieldCheck, ChevronDown } from 'lucide-react';
 
 interface JournalEditorProps {
   interaction: JournalInteraction;
@@ -54,8 +54,17 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
   const [sessionFeedback, setSessionFeedback] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
   const [tagError, setTagError] = useState<string | null>(null);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow the composer: one line by default, expands as you type
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }, [inputText]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -111,7 +120,10 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
     try {
       const response = await fetch('/api/gemini/reflect', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await auth.getIdToken()}`,
+        },
         body: JSON.stringify({
           prompt: promptToSend,
           history: interaction.messages.map((m) => ({ role: m.role, content: m.content })),
@@ -437,15 +449,25 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
       )}
 
       {/* Custom Tag & Mood Management Bar */}
-      <div className="border-b border-[#1C1C1C] bg-[#0A0A0A] px-6 sm:px-8 py-2.5 font-sans flex flex-col gap-2 shrink-0">
+      <div className="border-b border-[#1C1C1C] bg-[#0A0A0A] px-3 sm:px-8 py-2 font-sans flex flex-col gap-2 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Active Tags & Add Tag Field */}
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-[#D4AF37] shrink-0 font-medium text-xs">
+            <button
+              type="button"
+              id="tags-toggle-btn"
+              onClick={() => setTagsOpen((o) => !o)}
+              aria-expanded={tagsOpen}
+              title={tagsOpen ? 'Hide tags' : 'Show tags'}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-xs border border-[#2B2B2B] hover:border-[#D4AF37] bg-[#121212] text-[#D4AF37] shrink-0 font-medium text-xs cursor-pointer transition-colors"
+            >
               <Tag className="w-3.5 h-3.5" />
               <span className="text-[11px] uppercase tracking-wider text-[#999999]">Tags</span>
-            </div>
+              <span className="text-[10px] font-mono text-[#666666]">{interaction.tags?.length || 0}/15</span>
+              <ChevronDown className={`w-3 h-3 text-[#888888] transition-transform ${tagsOpen ? 'rotate-180' : ''}`} />
+            </button>
 
+            <div className={tagsOpen ? 'contents' : 'hidden'}>
             {/* Existing Tag Chips */}
             {Array.isArray(interaction.tags) && interaction.tags.map((tag) => (
               <span
@@ -508,6 +530,7 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
                 <span className="text-[11px]">Add</span>
               </button>
             </div>
+            </div>
           </div>
 
           {/* Right Meta & Clear All Action */}
@@ -531,7 +554,7 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
               </div>
             )}
 
-            {Array.isArray(interaction.tags) && interaction.tags.length >= 2 && (
+            {tagsOpen && Array.isArray(interaction.tags) && interaction.tags.length >= 2 && (
               <button
                 id="clear-all-tags-btn"
                 type="button"
@@ -542,14 +565,11 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
                 Clear all ({interaction.tags.length})
               </button>
             )}
-            <span className="text-[10px] font-mono text-[#555555]">
-              {(interaction.tags?.length || 0)}/15
-            </span>
           </div>
         </div>
 
         {/* Tag Feedback / Suggestions Sub-row */}
-        <div className="flex flex-wrap items-center gap-2 text-[11px] pt-0.5">
+        <div className={`flex flex-wrap items-center gap-2 text-[11px] pt-0.5 ${tagsOpen || tagError ? '' : 'hidden'}`}>
           {tagError ? (
             <div id="tag-error-feedback" className="flex items-center gap-1.5 text-rose-400 font-sans">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -700,26 +720,28 @@ export const JournalEditor: React.FC<JournalEditorProps> = ({
       </div>
 
       {/* Input Composer Tray */}
-      <div className="p-4 sm:p-6 bg-[#080808] border-t border-[#222222] shrink-0">
+      <div className="p-3 sm:p-4 bg-[#080808] border-t border-[#222222] shrink-0">
         <div className="max-w-4xl mx-auto">
-          <div className="relative rounded-sm border border-[#2B2B2B] focus-within:border-[#D4AF37] transition-all bg-[#0D0D0D] p-3">
+          <div className="relative rounded-sm border border-[#2B2B2B] focus-within:border-[#D4AF37] transition-all bg-[#0D0D0D] p-2 sm:p-3">
             <textarea
               id="reflection-composer-input"
               ref={textareaRef}
-              rows={3}
+              rows={1}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Inscribe your reflection or inquiry... (Enter to send, Shift+Enter for newline)"
-              className="w-full bg-transparent p-2 text-sm text-[#E0E0E0] placeholder-[#555555] resize-none focus:outline-hidden leading-relaxed font-serif"
+              placeholder="Inscribe your reflection or inquiry..."
+              className="w-full bg-transparent p-2 text-sm text-[#E0E0E0] placeholder-[#555555] resize-none overflow-y-auto max-h-40 sm:max-h-56 focus:outline-hidden leading-relaxed font-serif"
             />
 
-            <div className="flex items-center justify-between pt-3 border-t border-[#1C1C1C] px-2 font-sans">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-[#666666]">
+            <div className="flex items-center justify-between pt-2 mt-1 border-t border-[#1C1C1C] px-2 font-sans">
+              <div className="hidden sm:flex items-center gap-2 text-[10px] uppercase tracking-widest text-[#666666]">
                 <div className="h-[1px] w-6 bg-[#D4AF37]" />
                 <span>Mode: <strong className="text-[#D4AF37] font-medium">{interaction.mode}</strong></span>
                 <span className="text-[#333333]">&bull;</span>
                 <span className="font-mono text-[#555555]">{inputText.length} chars</span>
+                <span className="text-[#333333]">&bull;</span>
+                <span className="normal-case tracking-normal text-[#555555]">Enter to send, Shift+Enter for newline</span>
               </div>
 
               <div className="flex items-center gap-2">

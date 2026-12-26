@@ -39,6 +39,7 @@ interface SidebarProps {
   userEmail: string;
   onSignOut: () => void;
   hiddenCount: number;
+  onToggleSidebar?: () => void;
   isVaultUnlocked: boolean;
   onOpenVault: () => void;
   onLockVault: () => void;
@@ -56,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   userEmail,
   onSignOut,
   hiddenCount,
+  onToggleSidebar,
   isVaultUnlocked,
   onOpenVault,
   onLockVault,
@@ -131,14 +133,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="w-80 border-r border-[#222222] bg-[#111111] text-[#E0E0E0] flex flex-col h-full shrink-0 select-none font-serif">
+    <aside className="w-full md:w-80 border-r border-[#222222] bg-[#111111] text-[#E0E0E0] flex flex-col h-full shrink-0 select-none font-serif">
       {/* Header & New Entry */}
       <div className="p-5 border-b border-[#222222] flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-sm bg-[#161616] border border-[#333333] flex items-center justify-center text-[#D4AF37]">
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              title="Hide sidebar"
+              aria-label="Hide sidebar"
+              className="w-8 h-8 rounded-sm bg-[#161616] border border-[#333333] hover:border-[#D4AF37] flex items-center justify-center text-[#D4AF37] cursor-pointer transition-colors"
+            >
               <BookOpen className="w-3.5 h-3.5" />
-            </div>
+            </button>
             <span className="font-light text-base tracking-widest uppercase text-[#D4AF37]">Archives</span>
           </div>
           <span className="text-[10px] font-mono text-[#666666] bg-[#1A1A1A] border border-[#262626] px-2 py-0.5 rounded-sm">

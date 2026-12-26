@@ -106,13 +106,11 @@ function saveLocalUserInteractions(userId: string, interactions: JournalInteract
 export const auth = {
   isConfigured: true,
 
-  /**
-   * Listen to auth state changes.
-   * If real Firebase Auth is active, uses onAuthStateChanged.
-   * Also checks localStorage demo session for instant isolated testing.
-   */
+  /** Real Firebase Auth state only. No mock or demo sessions. */
   subscribe(callback: (user: AuthUserProfile | null) => void): () => void {
-    const unsubscribe = onAuthStateChanged(authInstance, (user: User | null) => {
+    // Clear any leftover demo session from older versions of the app
+    try { localStorage.removeItem('gemini_journal_active_session'); } catch {}
+    return onAuthStateChanged(authInstance, (user: User | null) => {
       if (user) {
         callback({
           uid: user.uid,
@@ -121,95 +119,32 @@ export const auth = {
           photoURL: user.photoURL,
         });
       } else {
-        // Check if local demo session is stored
-        const savedMock = localStorage.getItem('gemini_journal_active_session');
-        if (savedMock) {
-          try {
-            callback(JSON.parse(savedMock));
-            return;
-          } catch {
-            // ignore
-          }
-        }
         callback(null);
       }
     });
-    return unsubscribe;
   },
 
-  /**
-   * Sign in with Google Popup (Firebase Auth)
-   */
+  /** Google sign-in. Errors are thrown so the UI can show them. */
   async signInWithGoogle(): Promise<AuthUserProfile> {
-    try {
-      const result = await signInWithPopup(authInstance, googleProvider);
-      const user = result.user;
-      const profile: AuthUserProfile = {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName || user.email?.split('@')[0] || 'Journaler',
-        photoURL: user.photoURL,
-      };
-      localStorage.removeItem('gemini_journal_active_session');
-      return profile;
-    } catch (err: any) {
-      console.warn('Firebase Popup sign-in error, falling back to simulated Google session:', err);
-      // Fallback in case of sandboxed popup blocking
-      const defaultEmail = 'kavya2000dharshini@gmail.com';
-      const mockUser: AuthUserProfile = {
-        uid: 'user_demo_google_id_' + Math.abs(defaultEmail.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)),
-        email: defaultEmail,
-        displayName: 'Kavya Dharshini',
-        photoURL: `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(defaultEmail)}`,
-      };
-      localStorage.setItem('gemini_journal_active_session', JSON.stringify(mockUser));
-      return mockUser;
-    }
-  },
-
-  /**
-   * Fast Demo / Alternative User Sign-In
-   * Useful for testing user-isolation between multiple users!
-   */
-  async signInAsUser(name: string, email: string): Promise<AuthUserProfile> {
-    const mockUser: AuthUserProfile = {
-      uid: 'user_' + email.replace(/[^a-zA-Z0-9]/g, '_'),
-      email,
-      displayName: name,
-      photoURL: `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(email)}`,
+    const result = await signInWithPopup(authInstance, googleProvider);
+    const user = result.user;
+    return {
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName || user.email?.split('@')[0] || 'Journaler',
+      photoURL: user.photoURL,
     };
-    localStorage.setItem('gemini_journal_active_session', JSON.stringify(mockUser));
-    return mockUser;
   },
 
   async getIdToken(): Promise<string> {
     if (authInstance?.currentUser) {
-      try {
-        const token = await authInstance.currentUser.getIdToken();
-        if (token) return token;
-      } catch (e) {
-        console.warn('Failed to retrieve Firebase ID token, using session fallback:', e);
-      }
-    }
-    const saved = localStorage.getItem('gemini_journal_active_session');
-    if (saved) {
-      try {
-        const user = JSON.parse(saved);
-        return `demo-token-${user.uid}`;
-      } catch {
-        // ignore
-      }
+      return await authInstance.currentUser.getIdToken();
     }
     return '';
   },
 
   async signOut(): Promise<void> {
-    localStorage.removeItem('gemini_journal_active_session');
-    try {
-      await firebaseSignOut(authInstance);
-    } catch (e) {
-      console.warn('Firebase signOut error:', e);
-    }
+    await firebaseSignOut(authInstance);
   },
 };
 

@@ -8,7 +8,7 @@ import { CalendarView } from './components/CalendarView';
 import { MoodAnalytics } from './components/MoodAnalytics';
 import { HiddenVaultView } from './components/HiddenVaultView';
 import { VaultPinModal } from './components/VaultPinModal';
-import { AlertTriangle, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, Sparkles, Menu, BookOpen } from 'lucide-react';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<AuthUserProfile | null>(null);
@@ -19,6 +19,8 @@ export default function App() {
   const [activeInteractionId, setActiveInteractionId] = useState<string | null>(null);
   const [isLoadingInteractions, setIsLoadingInteractions] = useState(false);
   const [currentView, setCurrentView] = useState<'editor' | 'calendar' | 'analytics' | 'vault'>('editor');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Vault Security & Unlock State
   const [isVaultUnlocked, setIsVaultUnlocked] = useState(false);
@@ -88,19 +90,6 @@ export default function App() {
     } catch (err: any) {
       console.error('Sign-in error:', err);
       setAuthError(err.message || 'Sign in encountered an error.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleQuickDemoUser = async (name: string, email: string) => {
-    try {
-      setAuthLoading(true);
-      setAuthError(null);
-      const user = await auth.signInAsUser(name, email);
-      setCurrentUser(user);
-    } catch (err: any) {
-      setAuthError(err.message || 'Error logging into demo user.');
     } finally {
       setAuthLoading(false);
     }
@@ -253,7 +242,6 @@ export default function App() {
     return (
       <LandingPage
         onSignIn={handleSignInGoogle}
-        onQuickDemoUser={handleQuickDemoUser}
         loading={authLoading}
         errorMessage={authError}
       />
@@ -269,20 +257,37 @@ export default function App() {
   const activeInteraction = visibleInteractions.find((i) => i.id === activeInteractionId) || visibleInteractions[0];
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#0A0A0A] text-[#E0E0E0] font-serif selection:bg-[#D4AF37] selection:text-black">
+    <div className="flex flex-col md:flex-row h-dvh w-screen overflow-hidden bg-[#0A0A0A] text-[#E0E0E0] font-serif selection:bg-[#D4AF37] selection:text-black">
+      {/* Mobile top bar (phones only) */}
+      <header className="md:hidden shrink-0 h-14 px-3 flex items-center gap-3 border-b border-[#222222] bg-[#111111] z-20">
+        <button
+          onClick={() => setIsSidebarOpen(true)}
+          aria-label="Open menu"
+          className="p-2 -ml-1 rounded-sm text-[#D4AF37] hover:bg-[#1A1A1A] cursor-pointer"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        <span className="text-sm font-light tracking-widest uppercase text-[#D4AF37]">Aura</span>
+      </header>
+
+      <div
+        className={`fixed inset-y-0 left-0 z-40 w-[85vw] max-w-xs transition-transform duration-200 ease-out md:static md:z-auto md:w-80 md:max-w-none md:translate-x-0 md:shrink-0 ${isSidebarCollapsed ? 'md:hidden' : ''} ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      >
       {/* Sidebar: Entry History & Navigation */}
       <Sidebar
         interactions={unhiddenInteractions}
         activeId={activeInteraction?.id || null}
         currentView={currentView}
-        onViewChange={setCurrentView}
+        onViewChange={(v) => { setCurrentView(v); setIsSidebarOpen(false); }}
         onSelect={(entry) => {
           setActiveInteractionId(entry.id);
           setCurrentView('editor');
+          setIsSidebarOpen(false);
         }}
         onNew={(mode) => {
           createNewInteraction(mode);
           setCurrentView('editor');
+          setIsSidebarOpen(false);
         }}
         onDelete={handleDeleteInteraction}
         userDisplayName={currentUser.displayName || 'Journaler'}
@@ -290,11 +295,38 @@ export default function App() {
         onSignOut={handleSignOut}
         hiddenCount={hiddenInteractions.length}
         isVaultUnlocked={isVaultUnlocked}
-        onOpenVault={handleOpenVaultTrigger}
+        onOpenVault={() => { setIsSidebarOpen(false); handleOpenVaultTrigger(); }}
         onLockVault={handleLockVault}
+        onToggleSidebar={() => {
+          if (window.matchMedia('(min-width: 768px)').matches) setIsSidebarCollapsed(true);
+          else setIsSidebarOpen(false);
+        }}
       />
+      </div>
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {isSidebarCollapsed && (
+        <div className="hidden md:flex flex-col items-center w-14 shrink-0 border-r border-[#222222] bg-[#111111] py-5">
+          <button
+            type="button"
+            onClick={() => setIsSidebarCollapsed(false)}
+            title="Show sidebar"
+            aria-label="Show sidebar"
+            className="w-8 h-8 rounded-sm bg-[#161616] border border-[#333333] hover:border-[#D4AF37] flex items-center justify-center text-[#D4AF37] cursor-pointer transition-colors"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Main Content Area: Journal Editor OR Calendar View OR Mood Analytics OR Hidden Vault */}
+      <div className="flex-1 min-w-0 min-h-0 flex overflow-hidden">
       {currentView === 'vault' ? (
         <HiddenVaultView
           hiddenInteractions={hiddenInteractions}
@@ -371,6 +403,7 @@ export default function App() {
           </div>
         </div>
       )}
+      </div>
 
       {/* Vault PIN Setup / Unlock Modal */}
       {isPinModalOpen && (
