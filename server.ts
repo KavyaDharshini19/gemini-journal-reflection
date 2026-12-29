@@ -1,4 +1,5 @@
 import { initializeApp, getApps } from 'firebase-admin/app';
+import { renderMarkdownToPdf, toPdfSafe } from './src/utils/pdfMarkdown';
 import { getAuth } from 'firebase-admin/auth';
 import express, { Request, Response } from 'express';
 import path from 'path';
@@ -99,6 +100,7 @@ Use organized headings, actionable bullet points, and an encouraging, inquisitiv
         config: {
           systemInstruction,
           temperature: 0.7,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
         },
       });
 
@@ -118,6 +120,47 @@ Use organized headings, actionable bullet points, and an encouraging, inquisitiv
   );
 }
 
+// ---------------------------------------------------------------------------
+// Usage limits (protects the Gemini credit from a single heavy user or a bot)
+// Counters live in this server's memory. With several Cloud Run instances each
+// keeps its own count, so the real ceiling is DAILY_LIMIT x number of instances.
+// ---------------------------------------------------------------------------
+const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT) || 50;
+const BURST_LIMIT = 8; // max requests per user in any 60 seconds
+const MAX_OUTPUT_TOKENS = 2500; // includes the model's thinking tokens
+const usage = new Map<string, { day: string; count: number; recent: number[] }>();
+
+function todayIST(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+/** Returns an error message if the user is over a limit, otherwise counts the request. */
+function checkAndCountUsage(uid: string): string | null {
+  const now = Date.now();
+  const day = todayIST();
+  let u = usage.get(uid);
+  if (!u || u.day !== day) {
+    u = { day, count: 0, recent: [] };
+    usage.set(uid, u);
+  }
+  u.recent = u.recent.filter((t) => now - t < 60_000);
+  if (u.recent.length >= BURST_LIMIT) {
+    return 'You are sending messages too quickly. Please wait a minute and try again.';
+  }
+  if (u.count >= DAILY_LIMIT) {
+    return `Daily demo limit reached (${DAILY_LIMIT} Gemini messages per day). It resets at midnight IST. Thank you for trying the demo!`;
+  }
+  u.count += 1;
+  u.recent.push(now);
+  return null;
+}
+
+// Drop yesterday's counters once an hour so memory stays small
+setInterval(() => {
+  const day = todayIST();
+  for (const [uid, u] of usage) if (u.day !== day) usage.delete(uid);
+}, 3_600_000).unref();
+
 // Health check endpoint
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
@@ -130,8 +173,9 @@ app.get('/api/health', (_req: Request, res: Response) => {
 // Gemini Reflect / Chat / Summarize Endpoint
 app.post('/api/gemini/reflect', async (req: Request, res: Response) => {
   try {
+    let auth: VerifiedAuth;
     try {
-      await verifyAuthToken(req.headers.authorization);
+      auth = await verifyAuthToken(req.headers.authorization);
     } catch {
       res.status(401).json({ error: 'Authentication required. Please sign in again.' });
       return;
@@ -149,6 +193,12 @@ app.post('/api/gemini/reflect', async (req: Request, res: Response) => {
 
     if (prompt.length > 20000) {
       res.status(400).json({ error: 'Entry exceeds maximum allowable character limit (20,000).' });
+      return;
+    }
+
+    const limitMessage = checkAndCountUsage(auth.uid);
+    if (limitMessage) {
+      res.status(429).json({ error: limitMessage });
       return;
     }
 
@@ -240,6 +290,16 @@ app.post('/api/export/pdf', async (req: Request, res: Response) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawEntries = Array.isArray(body.entries) ? body.entries : [];
 
+    // Show dates in the reader's own time zone (falls back to UTC)
+    const tz = typeof body.tz === 'string' && body.tz.length < 60 ? body.tz : 'UTC';
+    const formatWhen = (ms: number): string => {
+      try {
+        return `${new Date(ms).toLocaleString('en-US', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' })} (${tz})`;
+      } catch {
+        return new Date(ms).toUTCString();
+      }
+    };
+
     // Enforce resource limit: Cap at 200 entries per security directive
     const entries = rawEntries.slice(0, 200);
 
@@ -269,10 +329,10 @@ app.post('/api/export/pdf', async (req: Request, res: Response) => {
     doc.pipe(res);
 
     // Title / Header
-    doc.fillColor('#111111').fontSize(18).font('Helvetica-Bold').text('JOURNAL ARCHIVE', { characterSpacing: 1.5 });
+    doc.fillColor('#111111').fontSize(18).font('Helvetica-Bold').text(entries.length === 1 ? 'JOURNAL ENTRY' : 'JOURNAL ARCHIVE', { characterSpacing: 1.5 });
     doc.moveDown(0.2);
     doc.fontSize(8.5).font('Helvetica').fillColor('#666666').text(
-      `Generated: ${new Date().toUTCString()}   •   Owner: ${verifiedAuth.email || verifiedAuth.uid}   •   Entries: ${entries.length}`
+      `Exported: ${formatWhen(Date.now())}   •   Owner: ${verifiedAuth.email || verifiedAuth.uid}   •   Entries: ${entries.length}`
     );
     doc.moveDown(0.4);
 
@@ -288,35 +348,45 @@ app.post('/api/export/pdf', async (req: Request, res: Response) => {
 
         const title = sanitizeText(entry.title || 'Untitled Reflection', 200);
         const mode = sanitizeText(entry.mode || 'reflect', 50).toUpperCase();
-        const createdDate = entry.createdAt ? new Date(entry.createdAt).toUTCString() : 'Unknown';
+        const createdDate = entry.createdAt ? formatWhen(Number(entry.createdAt)) : 'Unknown';
         const messages = Array.isArray(entry.messages) ? entry.messages : [];
         const tags = Array.isArray(entry.tags) ? entry.tags.map((t: any) => sanitizeText(t, 30)).filter(Boolean) : [];
-        const tagsText = tags.length > 0 ? `   |   TAGS: ${tags.map((t: string) => '#' + t).join(', ')}` : '';
+        const tagsText = tags.length > 0 ? `   |   TAGS: ${tags.join(', ')}` : '';
         const moodText = entry.mood ? `   |   MOOD: ${sanitizeText(entry.mood, 30).toUpperCase()}` : '';
 
-        doc.fillColor('#1A1A1A').fontSize(12).font('Helvetica-Bold').text(`${index + 1}. ${title}`);
+        doc.fillColor('#1A1A1A').fontSize(12).font('Helvetica-Bold').text(toPdfSafe(entries.length === 1 ? title : `${index + 1}. ${title}`));
         doc.moveDown(0.15);
         doc.fontSize(8).font('Helvetica').fillColor('#888888').text(
           `MODE: ${mode}   |   DATE: ${createdDate}   |   MESSAGES: ${messages.length}${moodText}${tagsText}`
         );
-        doc.moveDown(0.4);
+        doc.moveDown(0.8);
 
         messages.forEach((msg: any) => {
           if (doc.y > 700) doc.addPage();
 
-          const role = msg.role === 'model' ? 'Gemini Assistant' : 'Journaler';
-          const roleColor = msg.role === 'model' ? '#9E7A1C' : '#333333';
+          const isModel = msg.role === 'model';
+          const role = isModel ? 'Gemini' : 'You';
+          const roleColor = isModel ? '#9E7A1C' : '#333333';
           const text = sanitizeText(msg.content, 8000);
 
-          doc.fontSize(8.5).font('Helvetica-Bold').fillColor(roleColor).text(`[${role}]`, { indent: 6 });
-          doc.moveDown(0.1);
-          doc.fontSize(9).font('Helvetica').fillColor('#222222').text(text, {
-            indent: 14,
-            lineGap: 2,
+          doc.fontSize(8.5).font('Helvetica-Bold').fillColor(roleColor).text(role.toUpperCase(), 56, doc.y, {
+            characterSpacing: 0.8,
           });
+          doc.moveDown(0.15);
+          if (isModel) {
+            // Gemini replies are Markdown: render headings, bold and lists properly
+            renderMarkdownToPdf(doc, text, { x: 64 });
+          } else {
+            doc.fontSize(9.5).font('Helvetica').fillColor('#222222').text(toPdfSafe(text), 64, doc.y, {
+              width: 481,
+              lineGap: 2,
+            });
+            doc.x = 50;
+          }
           doc.moveDown(0.35);
         });
 
+        doc.x = 50;
         doc.moveDown(0.4);
         doc.strokeColor('#EEEEEE').lineWidth(0.5).moveTo(50, doc.y).lineTo(545, doc.y).stroke();
         doc.moveDown(0.8);

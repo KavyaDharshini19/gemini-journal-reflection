@@ -40,13 +40,11 @@ import { formatDateOnly, formatTimeOnly, getSnippet } from '../utils/helpers';
 interface MoodAnalyticsProps {
   interactions: JournalInteraction[];
   onSelectEntry: (entry: JournalInteraction) => void;
-  onNewEntry: (mode?: 'reflect' | 'summarize' | 'brainstorm') => void;
 }
 
 export const MoodAnalytics: React.FC<MoodAnalyticsProps> = ({
   interactions,
   onSelectEntry,
-  onNewEntry,
 }) => {
   const [selectedMoodFilter, setSelectedMoodFilter] = useState<string | null>(null);
   const [chartViewMode, setChartViewMode] = useState<'timeline' | 'weekly' | 'distribution'>('timeline');
@@ -116,7 +114,7 @@ export const MoodAnalytics: React.FC<MoodAnalyticsProps> = ({
       className="flex-1 flex flex-col h-full bg-[#050505] text-[#E0E0E0] overflow-y-auto font-serif selection:bg-[#D4AF37] selection:text-black"
     >
       {/* Header Bar */}
-      <header className="border-b border-[#222222] bg-[#080808]/90 backdrop-blur-xs px-6 sm:px-10 py-5 shrink-0 flex flex-wrap items-center justify-between gap-4">
+      <header className="border-b border-[#222222] bg-[#080808]/90 backdrop-blur-xs px-4 sm:px-10 py-3 sm:py-5 shrink-0 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-sm bg-[#16140E] border border-[#352D17] flex items-center justify-center text-[#D4AF37]">
@@ -131,20 +129,10 @@ export const MoodAnalytics: React.FC<MoodAnalyticsProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 font-sans">
-          <button
-            id="analytics-new-reflection-btn"
-            onClick={() => onNewEntry('reflect')}
-            className="flex items-center gap-2 px-4 py-2 rounded-sm bg-[#D4AF37] hover:bg-[#E5C158] text-black font-sans font-bold text-xs uppercase tracking-widest transition-all cursor-pointer shadow-xs active:scale-98"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>New Reflection</span>
-          </button>
-        </div>
       </header>
 
       {/* Main Container */}
-      <div className="p-6 sm:p-10 max-w-7xl w-full mx-auto space-y-8">
+      <div className="p-4 sm:p-10 max-w-7xl w-full mx-auto space-y-6 sm:space-y-8">
         {/* Executive KPI Stat Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-sans">
           {/* Card 1: Dominant Mood */}
@@ -217,17 +205,14 @@ export const MoodAnalytics: React.FC<MoodAnalyticsProps> = ({
               <TrendingUp className="w-4 h-4 text-[#D4AF37]" />
             </div>
             <div className="my-3">
-              <span className="text-2xl sm:text-3xl font-serif font-light text-[#FFFFFF] capitalize">
-                {stats.trendDirection}
+              <span className="text-2xl sm:text-3xl font-serif font-light text-[#FFFFFF]">
+                {stats.trendLabel}
               </span>
             </div>
-            <span className="text-[11px] text-[#666666]">
-              {stats.trendDirection === 'rising'
-                ? 'Emotional tone shifting toward constructive states'
-                : stats.trendDirection === 'declining'
-                ? 'Recent sessions reflect elevated stress/challenges'
-                : 'Balanced, stable emotional continuity'}
-            </span>
+            <div className="text-[11px] text-[#666666] leading-snug">
+              {stats.trendWindow && <div className="text-[#888888] mb-0.5">{stats.trendWindow}</div>}
+              <span>{stats.trendSummary}</span>
+            </div>
           </div>
 
           {/* Card 4: Total Summarized Signals */}

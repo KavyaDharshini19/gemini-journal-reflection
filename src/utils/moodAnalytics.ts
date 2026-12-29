@@ -23,8 +23,13 @@ export interface MoodStats {
   dominantMoodPercent: number;
   averageValence: number;
   trendDirection: 'rising' | 'steady' | 'declining';
+  trendLabel: TrendLabel;
+  trendSummary: string;
+  trendWindow: string;
   uniqueMoodCount: number;
 }
+
+export type TrendLabel = 'Rising' | 'Recovering' | 'Steady' | 'Balanced' | 'Declining';
 
 const POSITIVE_MOODS = new Set([
   'joyful', 'inspired', 'energized', 'grateful', 'triumphant', 'excited',
@@ -210,6 +215,9 @@ export function getExecutiveMoodStats(interactions: JournalInteraction[]): MoodS
       dominantMoodPercent: 0,
       averageValence: 0,
       trendDirection: 'steady',
+      trendLabel: 'Steady',
+      trendSummary: 'Summarize a few reflections to see your trajectory.',
+      trendWindow: '',
       uniqueMoodCount: 0,
     };
   }
@@ -219,29 +227,172 @@ export function getExecutiveMoodStats(interactions: JournalInteraction[]): MoodS
   const valences = entriesWithMood.map((e) => getMoodValence(e.mood!));
   const avg = Number((valences.reduce((s, v) => s + v, 0) / valences.length).toFixed(2));
 
-  // Determine trend: compare first half vs second half if at least 2 entries
-  let trendDirection: 'rising' | 'steady' | 'declining' = 'steady';
-  if (entriesWithMood.length >= 2) {
-    const half = Math.floor(entriesWithMood.length / 2);
-    const firstHalfValences = entriesWithMood.slice(0, half).map((e) => getMoodValence(e.mood!));
-    const secondHalfValences = entriesWithMood.slice(half).map((e) => getMoodValence(e.mood!));
-
-    const firstAvg = firstHalfValences.reduce((s, v) => s + v, 0) / firstHalfValences.length;
-    const secondAvg = secondHalfValences.reduce((s, v) => s + v, 0) / secondHalfValences.length;
-
-    if (secondAvg - firstAvg >= 0.3) {
-      trendDirection = 'rising';
-    } else if (firstAvg - secondAvg >= 0.3) {
-      trendDirection = 'declining';
-    }
-  }
+  const trend = computeTrend(entriesWithMood);
 
   return {
     totalWithMood: entriesWithMood.length,
     dominantMood: dominant?.mood || 'reflective',
     dominantMoodPercent: dominant?.percentage || 0,
     averageValence: avg,
-    trendDirection,
+    trendDirection: trend.direction,
+    trendLabel: trend.label,
+    trendSummary: trend.summary,
+    trendWindow: trend.window,
     uniqueMoodCount: distribution.length,
   };
+}
+
+
+// ---------------------------------------------------------------------------
+// Mood trajectory
+// ---------------------------------------------------------------------------
+
+const MOVE = 0.5;   // smallest change that counts as a real rise or drop
+const SWING = 1.5;  // size of ups and downs that counts as "balanced", not flat
+
+function dayKey(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/** Strong emotions count more than mild ones when several are blended. */
+function weightedMean(valences: number[]): number {
+  let num = 0;
+  let den = 0;
+  for (const v of valences) {
+    const w = 1 + Math.abs(v);
+    num += v * w;
+    den += w;
+  }
+  return den === 0 ? 0 : num / den;
+}
+
+/** Turns a series of scores into words such as "rose, dipped, then rose again". */
+function describePath(points: number[]): string {
+  const moves: ('up' | 'down')[] = [];
+  let anchor = points[0];
+  let dir: 'up' | 'down' | null = null;
+  for (let i = 1; i < points.length; i++) {
+    const delta = points[i] - anchor;
+    if (Math.abs(delta) < MOVE) continue;
+    const d = delta > 0 ? 'up' : 'down';
+    if (d === dir) {
+      anchor = points[i];
+    } else {
+      moves.push(d);
+      dir = d;
+      anchor = points[i];
+    }
+  }
+  if (moves.length === 0) return 'Stayed level';
+  return moves
+    .map((m, i) => {
+      const prev = moves[i - 1];
+      if (m === 'up') return i === 0 ? 'Rose' : prev === 'up' ? 'rose' : 'rose again';
+      return i === 0 ? 'Dipped' : 'dipped';
+    })
+    .join(', then ')
+    .replace(/, then /g, ', then ');
+}
+
+function topWeightedMoods(entries: JournalInteraction[]): string[] {
+  const score: Record<string, number> = {};
+  for (const e of entries) {
+    const m = e.mood!.toLowerCase().trim();
+    score[m] = (score[m] || 0) + 1 + Math.abs(getMoodValence(m));
+  }
+  return Object.entries(score)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([m]) => m);
+}
+
+interface TrendResult {
+  direction: 'rising' | 'steady' | 'declining';
+  label: TrendLabel;
+  summary: string;
+  window: string;
+}
+
+export function computeTrend(sorted: JournalInteraction[]): TrendResult {
+  const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+
+  // Group by local calendar day
+  const days = new Map<string, JournalInteraction[]>();
+  for (const e of sorted) {
+    const k = dayKey(e.createdAt);
+    if (!days.has(k)) days.set(k, []);
+    days.get(k)!.push(e);
+  }
+  const dayGroups = Array.from(days.values());
+
+  let points: number[];
+  let used: JournalInteraction[];
+  let window: string;
+
+  if (dayGroups.length >= 2) {
+    // Several days: one score per day over the last 3 active days
+    const recent = dayGroups.slice(-3);
+    points = recent.map((g) => weightedMean(g.map((e) => getMoodValence(e.mood!))));
+    used = recent.flat();
+    const first = fmt.format(new Date(recent[0][0].createdAt));
+    const last = fmt.format(new Date(recent[recent.length - 1][0].createdAt));
+    window = recent.length === 1 ? first : `Last ${recent.length} days (${first} – ${last})`;
+  } else {
+    // One day: follow the entries in the order they were written
+    used = dayGroups[0].slice(-6);
+    points = used.map((e) => getMoodValence(e.mood!));
+    window = `Today's entries (${fmt.format(new Date(used[0].createdAt))})`;
+  }
+
+  if (points.length < 2) {
+    return {
+      direction: 'steady',
+      label: 'Steady',
+      summary: 'Add another summarized reflection to see a trend.',
+      window,
+    };
+  }
+
+  const first = points[0];
+  const last = points[points.length - 1];
+  const net = last - first;
+  const lo = Math.min(...points);
+  const hi = Math.max(...points);
+  const range = hi - lo;
+  const mean = weightedMean(points);
+  const path = describePath(points);
+  const strongest = topWeightedMoods(used);
+  const drivers = strongest.length ? ` Strongest moods: ${strongest.join(', ')}.` : '';
+
+  let label: TrendLabel;
+  let note: string;
+
+  if (net >= MOVE) {
+    if (lo <= first - MOVE) {
+      label = 'Recovering';
+      note = 'Dipped along the way but ended higher than it started.';
+    } else {
+      label = 'Rising';
+      note = hi - last >= MOVE ? 'Up overall, though easing from the peak.' : 'Moving toward more constructive states.';
+    }
+  } else if (net <= -MOVE) {
+    label = 'Declining';
+    note = last >= lo + MOVE
+      ? 'Lower than the start, but already improving from the low point.'
+      : 'Recent reflections carry more stress or heaviness.';
+  } else if (range >= SWING) {
+    label = 'Balanced';
+    note = 'Highs and lows cancelled out, ending close to where it began.';
+    if (mean >= 0.5) note += ' Leaning positive.';
+    else if (mean <= -0.5) note += ' Leaning heavy.';
+  } else {
+    label = 'Steady';
+    note = 'Consistent emotional tone.';
+  }
+
+  const direction =
+    label === 'Rising' || label === 'Recovering' ? 'rising' : label === 'Declining' ? 'declining' : 'steady';
+
+  return { direction, label, summary: `${path}. ${note}${drivers}`, window };
 }

@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { JournalInteraction } from '../types';
 import { formatDate, getSnippet } from '../utils/helpers';
-import { exportJournalHistory } from '../utils/exportService';
 import {
   BookOpen,
   Plus,
@@ -65,9 +64,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<string>('all');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState<'pdf' | 'txt' | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const [exportSuccess, setExportSuccess] = useState<string | null>(null);
+  const [tagMenuOpen, setTagMenuOpen] = useState(false);
+  const tagMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close the tag filter popup when clicking outside it
+  useEffect(() => {
+    if (!tagMenuOpen) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      if (tagMenuRef.current && !tagMenuRef.current.contains(e.target as Node)) {
+        setTagMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('touchstart', onDown);
+    };
+  }, [tagMenuOpen]);
 
   // Compute unique tags across all entries with counts
   const allTagsWithCounts = React.useMemo(() => {
@@ -86,25 +100,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       .map(([tag, count]) => ({ tag, count }))
       .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
   }, [interactions]);
-
-  const handleExport = async (format: 'pdf' | 'txt') => {
-    if (interactions.length === 0) return;
-    setIsExporting(format);
-    setExportError(null);
-    setExportSuccess(null);
-
-    try {
-      await exportJournalHistory(interactions, format, userEmail || userDisplayName);
-      setExportSuccess(`Exported as ${format.toUpperCase()} successfully`);
-      setTimeout(() => setExportSuccess(null), 3500);
-    } catch (err: any) {
-      console.error('Export failed:', err);
-      setExportError(err?.message || `Failed to export as ${format.toUpperCase()}`);
-      setTimeout(() => setExportError(null), 5000);
-    } finally {
-      setIsExporting(null);
-    }
-  };
 
   const filtered = interactions.filter((item) => {
     const q = searchQuery.toLowerCase().trim();
@@ -160,37 +155,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onNew('reflect')}
           className="w-full flex items-center justify-center gap-2 py-3 px-3 rounded-sm bg-[#D4AF37] hover:bg-[#E5C158] text-black font-sans font-bold text-xs uppercase tracking-widest transition-all shadow-xs cursor-pointer active:scale-98"
         >
-          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          <Sparkles className="w-3.5 h-3.5" />
           <span>New Journal Entry</span>
         </button>
-
-        {/* Mode Quick Starters */}
-        <div className="grid grid-cols-3 gap-1.5 pt-1 font-sans">
-          <button
-            onClick={() => onNew('reflect')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm border border-[#262626] bg-[#161616] hover:border-[#D4AF37] hover:text-[#D4AF37] text-[10px] uppercase tracking-wider text-[#AAAAAA] cursor-pointer transition-colors"
-            title="Reflect on thoughts"
-          >
-            <Sparkles className="w-3 h-3 text-[#D4AF37]" />
-            <span>Reflect</span>
-          </button>
-          <button
-            onClick={() => onNew('summarize')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm border border-[#262626] bg-[#161616] hover:border-[#D4AF37] hover:text-[#D4AF37] text-[10px] uppercase tracking-wider text-[#AAAAAA] cursor-pointer transition-colors"
-            title="Synthesize & summarize"
-          >
-            <FileText className="w-3 h-3 text-[#D4AF37]" />
-            <span>Summary</span>
-          </button>
-          <button
-            onClick={() => onNew('brainstorm')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm border border-[#262626] bg-[#161616] hover:border-[#D4AF37] hover:text-[#D4AF37] text-[10px] uppercase tracking-wider text-[#AAAAAA] cursor-pointer transition-colors"
-            title="Brainstorm ideas"
-          >
-            <Lightbulb className="w-3 h-3 text-[#D4AF37]" />
-            <span>Ideate</span>
-          </button>
-        </div>
 
         {/* Dashboard View Switcher: Journal Editor vs. Calendar View vs. Mood Trends */}
         <div className="pt-2 border-t border-[#1F1F1F] font-sans">
@@ -315,10 +282,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     type="button"
                     id="sidebar-vault-unlock-btn"
                     onClick={onOpenVault}
-                    className="px-2 py-1 rounded-xs bg-[#161616] hover:bg-[#221A0F] border border-[#2A2A2A] hover:border-[#D4AF37] text-[10px] font-sans uppercase tracking-wider text-[#D4AF37] transition-all cursor-pointer flex items-center gap-1"
+                    className="p-1.5 rounded-xs bg-[#161616] hover:bg-[#221A0F] border border-[#2A2A2A] hover:border-[#D4AF37] text-[#D4AF37] transition-all cursor-pointer flex items-center"
+                    title="Unlock private vault"
+                    aria-label="Unlock private vault"
                   >
-                    <KeyRound className="w-3 h-3" />
-                    <span>Unlock</span>
+                    <KeyRound className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -327,83 +295,110 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Search Bar */}
+      {/* Search Bar + Tag Filter (icon opens a floating list) */}
       <div className="p-3 border-b border-[#222222] flex flex-col gap-2">
-        <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 absolute left-3 text-[#555555] pointer-events-none" />
-          <input
-            id="sidebar-search-input"
-            type="text"
-            placeholder="Search past entries..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 text-xs font-sans rounded-sm bg-[#0D0D0D] border border-[#262626] focus:outline-hidden focus:border-[#D4AF37] focus:bg-[#111111] transition-all text-[#E0E0E0] placeholder-[#555555]"
-          />
-        </div>
-      </div>
-
-      {/* Filter by Tag Section */}
-      <div className="p-3 border-b border-[#222222] flex flex-col gap-2 font-sans">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs text-[#AAAAAA] font-medium">
-            <Tag className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span className="text-[11px] uppercase tracking-wider text-[#999999]">Filter by Tag</span>
-            {selectedTag && (
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-xs bg-[#221C0E] border border-[#3D3315] text-[#D4AF37]">
-                #{selectedTag}
-              </span>
-            )}
+        <div className="flex items-center gap-2">
+          <div className="relative flex items-center flex-1 min-w-0">
+            <Search className="w-3.5 h-3.5 absolute left-3 text-[#555555] pointer-events-none" />
+            <input
+              id="sidebar-search-input"
+              type="text"
+              placeholder="Search past entries..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-2 text-xs font-sans rounded-sm bg-[#0D0D0D] border border-[#262626] focus:outline-hidden focus:border-[#D4AF37] focus:bg-[#111111] transition-all text-[#E0E0E0] placeholder-[#555555]"
+            />
           </div>
-          {selectedTag && (
-            <button
-              id="clear-tag-filter-btn"
-              onClick={() => setSelectedTag(null)}
-              className="text-[10px] font-mono uppercase tracking-wider text-[#888888] hover:text-[#D4AF37] transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <X className="w-3 h-3" />
-              <span>Clear</span>
-            </button>
-          )}
-        </div>
 
-        {allTagsWithCounts.length === 0 ? (
-          <p className="text-[11px] font-sans text-[#555555] italic px-1">
-            No tags yet. Add tags in the editor to organize entries.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+          <div className="relative shrink-0" ref={tagMenuRef}>
             <button
-              id="filter-tag-all-btn"
-              onClick={() => setSelectedTag(null)}
-              className={`px-2 py-0.5 rounded-xs text-[10px] font-mono transition-all cursor-pointer border ${
-                selectedTag === null
-                  ? 'bg-[#221D10] border-[#D4AF37] text-[#D4AF37] font-medium shadow-xs'
-                  : 'bg-[#141414] border-[#222222] text-[#777777] hover:text-[#CCCCCC] hover:border-[#333333]'
+              id="sidebar-tag-filter-btn"
+              type="button"
+              onClick={() => setTagMenuOpen((o) => !o)}
+              aria-expanded={tagMenuOpen}
+              aria-label="Filter by tag"
+              title={selectedTag ? `Filtering by #${selectedTag}` : 'Filter by tag'}
+              className={`relative w-9 h-9 flex items-center justify-center rounded-sm border transition-colors cursor-pointer ${
+                selectedTag || tagMenuOpen
+                  ? 'bg-[#221D10] border-[#D4AF37] text-[#D4AF37]'
+                  : 'bg-[#0D0D0D] border-[#262626] text-[#888888] hover:border-[#D4AF37] hover:text-[#D4AF37]'
               }`}
             >
-              All ({interactions.length})
+              <Tag className="w-4 h-4" />
+              {selectedTag && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#D4AF37]" />}
             </button>
-            {allTagsWithCounts.map(({ tag, count }) => {
-              const isSelected = selectedTag?.toLowerCase() === tag.toLowerCase();
-              return (
-                <button
-                  key={tag}
-                  id={`filter-tag-${tag}-btn`}
-                  onClick={() => setSelectedTag(isSelected ? null : tag)}
-                  className={`px-2 py-0.5 rounded-xs text-[10px] font-mono transition-all cursor-pointer border flex items-center gap-1 ${
-                    isSelected
-                      ? 'bg-[#2B220C] border-[#D4AF37] text-[#E8C86A] font-medium shadow-xs'
-                      : 'bg-[#141414] border-[#222222] text-[#888888] hover:text-[#D4AF37] hover:border-[#3A331A]'
-                  }`}
-                  title={`Filter entries with tag #${tag} (${count})`}
-                >
-                  <span>#{tag}</span>
-                  <span className={`text-[9px] ${isSelected ? 'text-[#D4AF37]' : 'text-[#555555]'}`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+
+            {tagMenuOpen && (
+              <div
+                id="sidebar-tag-filter-menu"
+                className="absolute right-0 top-full mt-2 z-50 w-64 max-w-[80vw] rounded-sm border border-[#2B2B2B] bg-[#0D0D0D] shadow-2xl p-3 font-sans"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] uppercase tracking-wider text-[#999999]">Filter by tag</span>
+                  {selectedTag && (
+                    <button
+                      id="clear-tag-filter-btn"
+                      type="button"
+                      onClick={() => {
+                        setSelectedTag(null);
+                        setTagMenuOpen(false);
+                      }}
+                      className="text-[10px] font-mono uppercase tracking-wider text-[#888888] hover:text-[#D4AF37] transition-colors cursor-pointer flex items-center gap-1"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>Clear</span>
+                    </button>
+                  )}
+                </div>
+
+                {allTagsWithCounts.length === 0 ? (
+                  <p className="text-[11px] text-[#555555] italic">
+                    No tags yet. Add tags in the editor to organize entries.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-1">
+                    {allTagsWithCounts.map(({ tag, count }) => {
+                      const isSelected = selectedTag?.toLowerCase() === tag.toLowerCase();
+                      return (
+                        <button
+                          key={tag}
+                          id={`filter-tag-${tag}-btn`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedTag(isSelected ? null : tag);
+                            setTagMenuOpen(false);
+                          }}
+                          className={`px-2 py-1 rounded-xs text-[11px] font-mono transition-all cursor-pointer border flex items-center gap-1 ${
+                            isSelected
+                              ? 'bg-[#2B220C] border-[#D4AF37] text-[#E8C86A] font-medium'
+                              : 'bg-[#141414] border-[#222222] text-[#888888] hover:text-[#D4AF37] hover:border-[#3A331A]'
+                          }`}
+                          title={`Show entries tagged #${tag} (${count})`}
+                        >
+                          <span>#{tag}</span>
+                          <span className={`text-[9px] ${isSelected ? 'text-[#D4AF37]' : 'text-[#555555]'}`}>{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {selectedTag && (
+          <div className="flex items-center gap-2 font-sans">
+            <span className="text-[10px] uppercase tracking-wider text-[#666666]">Tag</span>
+            <button
+              type="button"
+              onClick={() => setSelectedTag(null)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#221C0E] border border-[#3D3315] text-[10px] font-mono text-[#D4AF37] cursor-pointer"
+              title="Clear tag filter"
+            >
+              <span>#{selectedTag}</span>
+              <X className="w-3 h-3" />
+            </button>
           </div>
         )}
       </div>
@@ -515,71 +510,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })
         )}
-      </div>
-
-      {/* Export History Action Section */}
-      <div className="p-3.5 border-t border-[#1F1F1F] bg-[#0A0A0A] font-sans">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#BBBBBB]">
-            <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span>Export Journal Archive</span>
-          </div>
-          <span className="text-[10px] text-[#666666]">
-            {interactions.length} {interactions.length === 1 ? 'entry' : 'entries'}
-          </span>
-        </div>
-
-        {exportError && (
-          <div
-            id="sidebar-export-error-msg"
-            className="mb-2 p-2 rounded-xs bg-[#241212] border border-rose-900/60 text-[10px] text-rose-300 flex items-center gap-1.5"
-          >
-            <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
-            <span className="truncate">{exportError}</span>
-          </div>
-        )}
-
-        {exportSuccess && (
-          <div
-            id="sidebar-export-success-msg"
-            className="mb-2 p-2 rounded-xs bg-[#122414] border border-emerald-900/60 text-[10px] text-emerald-300 flex items-center gap-1.5"
-          >
-            <CheckCircle className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-            <span className="truncate">{exportSuccess}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            id="sidebar-export-pdf-btn"
-            disabled={isExporting !== null || interactions.length === 0}
-            onClick={() => handleExport('pdf')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xs bg-[#141414] hover:bg-[#1E1A11] border border-[#2B2B2B] hover:border-[#D4AF37] text-xs font-medium text-[#D4AF37] disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer shadow-xs active:scale-98"
-            title={interactions.length === 0 ? 'No entries to export' : 'Download formatted PDF archive'}
-          >
-            {isExporting === 'pdf' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
-            ) : (
-              <FileDown className="w-3.5 h-3.5 text-[#D4AF37]" />
-            )}
-            <span>{isExporting === 'pdf' ? 'Creating...' : 'PDF Doc'}</span>
-          </button>
-
-          <button
-            id="sidebar-export-txt-btn"
-            disabled={isExporting !== null || interactions.length === 0}
-            onClick={() => handleExport('txt')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xs bg-[#141414] hover:bg-[#1C1C1C] border border-[#2B2B2B] hover:border-[#CCCCCC] text-xs font-medium text-[#CCCCCC] disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer shadow-xs active:scale-98"
-            title={interactions.length === 0 ? 'No entries to export' : 'Download plain text archive (.txt)'}
-          >
-            {isExporting === 'txt' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#CCCCCC]" />
-            ) : (
-              <FileText className="w-3.5 h-3.5 text-[#AAAAAA]" />
-            )}
-            <span>{isExporting === 'txt' ? 'Creating...' : 'Plain Text'}</span>
-          </button>
-        </div>
       </div>
 
       {/* User Status & Isolation Banner */}

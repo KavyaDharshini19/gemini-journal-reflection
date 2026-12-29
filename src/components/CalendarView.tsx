@@ -20,21 +20,22 @@ import {
   Clock,
   ArrowRight,
   Lock,
+  ArrowLeft,
 } from 'lucide-react';
 
 interface CalendarViewProps {
   interactions: JournalInteraction[];
   onSelectEntry: (entry: JournalInteraction) => void;
-  onNewEntry: (mode?: 'reflect' | 'summarize' | 'brainstorm') => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   interactions,
   onSelectEntry,
-  onNewEntry,
 }) => {
   const [currentMonthDate, setCurrentMonthDate] = useState<Date>(() => new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  // Phones: show the calendar first; tapping a date opens that day's list (with a back button)
+  const [mobileStep, setMobileStep] = useState<'grid' | 'day'>('grid');
 
   const year = currentMonthDate.getFullYear();
   const month = currentMonthDate.getMonth();
@@ -52,6 +53,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const today = new Date();
     setCurrentMonthDate(new Date(today.getFullYear(), today.getMonth(), 1));
     setSelectedDate(today);
+    setMobileStep('grid');
   };
 
   // Pre-index interactions by day string (YYYY-MM-DD) based strictly on existing createdAt timestamp
@@ -145,7 +147,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full bg-[#080808] text-[#E0E0E0] overflow-hidden font-serif">
       {/* Top Bar / Header */}
-      <header className="h-16 px-6 border-b border-[#222222] bg-[#0E0E0E] flex items-center justify-between shrink-0">
+      <header className="min-h-14 sm:h-16 px-3 sm:px-6 py-2 sm:py-0 border-b border-[#222222] bg-[#0E0E0E] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-sm bg-[#161616] border border-[#2B2B2B] flex items-center justify-center text-[#D4AF37]">
             <CalendarIcon className="w-4 h-4" />
@@ -153,11 +155,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div>
             <h1 className="text-base font-normal tracking-wide text-[#EAEAEA] flex items-center gap-2">
               Calendar Archive
-              <span className="text-[10px] font-sans font-semibold uppercase tracking-widest text-[#D4AF37] px-2 py-0.5 rounded-xs bg-[#1A1812] border border-[#3D3318]">
+              <span className="hidden sm:inline text-[10px] font-sans font-semibold uppercase tracking-widest text-[#D4AF37] px-2 py-0.5 rounded-xs bg-[#1A1812] border border-[#3D3318]">
                 Chronological
               </span>
             </h1>
-            <p className="text-[11px] font-sans text-[#777777]">
+            <p className="hidden sm:block text-[11px] font-sans text-[#777777]">
               Browse your private reflections organized by their original creation timestamp
             </p>
           </div>
@@ -180,7 +182,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="px-3 text-xs font-medium text-[#E0E0E0] min-w-[130px] text-center">
+            <span className="px-2 sm:px-3 text-xs font-medium text-[#E0E0E0] min-w-[110px] sm:min-w-[130px] text-center">
               {formatMonthYear(currentMonthDate)}
             </span>
             <button
@@ -198,10 +200,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Main Content: Split Grid & Day Detail */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Left: Monthly Calendar Grid */}
-        <div className="flex-1 p-6 overflow-y-auto flex flex-col justify-start border-r border-[#1C1C1C]">
-          <div className="max-w-3xl w-full mx-auto bg-[#0F0F0F] border border-[#222222] rounded-sm p-5 shadow-xs">
+        <div className={`flex-1 p-3 sm:p-6 overflow-y-auto flex-col justify-start border-r border-[#1C1C1C] ${mobileStep === 'day' ? 'hidden lg:flex' : 'flex'}`}>
+          <div className="max-w-3xl w-full mx-auto bg-[#0F0F0F] border border-[#222222] rounded-sm p-2.5 sm:p-5 shadow-xs">
             {/* Weekday Labels */}
-            <div className="grid grid-cols-7 gap-2 mb-3 text-center font-sans text-[11px] font-semibold tracking-wider text-[#666666] uppercase">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 sm:mb-3 text-center font-sans text-[10px] sm:text-[11px] font-semibold tracking-wider text-[#666666] uppercase">
               <span>Sun</span>
               <span>Mon</span>
               <span>Tue</span>
@@ -212,7 +214,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </div>
 
             {/* Days Grid */}
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {calendarDays.map((item, idx) => {
                 const isSelected = isSameDay(item.date.getTime(), selectedDate);
                 const isTodayDate = isSameDay(item.date.getTime(), today);
@@ -222,8 +224,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <button
                     key={`${item.dateKey}-${idx}`}
                     id={`calendar-day-${item.date.getFullYear()}-${item.date.getMonth() + 1}-${item.date.getDate()}`}
-                    onClick={() => setSelectedDate(item.date)}
-                    className={`h-20 p-2 rounded-sm text-left flex flex-col justify-between transition-all cursor-pointer relative border ${
+                    onClick={() => {
+                      setSelectedDate(item.date);
+                      setMobileStep('day');
+                    }}
+                    className={`h-14 sm:h-20 p-1.5 sm:p-2 rounded-sm text-left flex flex-col justify-between transition-all cursor-pointer relative border ${
                       isSelected
                         ? 'bg-[#1C180E] border-[#D4AF37] ring-1 ring-[#D4AF37]/50 shadow-md'
                         : hasEntries
@@ -250,7 +255,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </span>
 
                       {isTodayDate && (
-                        <span className="text-[8px] font-sans uppercase tracking-tighter px-1 py-0.2 bg-[#D4AF37] text-black font-bold rounded-xs">
+                        <span className="hidden sm:inline text-[8px] font-sans uppercase tracking-tighter px-1 py-0.2 bg-[#D4AF37] text-black font-bold rounded-xs">
                           Today
                         </span>
                       )}
@@ -262,7 +267,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         <div className="flex items-center gap-1.5 w-full">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-pulse" />
                           <span className="text-[10px] font-sans font-medium text-[#D4AF37] truncate">
-                            {item.entryCount} {item.entryCount === 1 ? 'entry' : 'entries'}
+                            {item.entryCount}
+                            <span className="hidden sm:inline"> {item.entryCount === 1 ? 'entry' : 'entries'}</span>
                           </span>
                         </div>
                       ) : (
@@ -277,10 +283,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {/* Right: Selected Day Entries Detail Panel */}
-        <div className="w-full lg:w-[420px] shrink-0 bg-[#0B0B0B] flex flex-col h-full overflow-hidden border-t lg:border-t-0">
+        <div className={`w-full lg:w-[420px] shrink-0 bg-[#0B0B0B] flex-col h-full overflow-hidden border-t lg:border-t-0 ${mobileStep === 'grid' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Day Detail Header */}
-          <div className="p-5 border-b border-[#202020] bg-[#0E0E0E] flex items-center justify-between shrink-0">
-            <div>
+          <div className="p-3 sm:p-5 border-b border-[#202020] bg-[#0E0E0E] flex items-center justify-between gap-2 shrink-0">
+            <button
+              id="calendar-back-btn"
+              type="button"
+              onClick={() => setMobileStep('grid')}
+              className="lg:hidden w-9 h-9 shrink-0 flex items-center justify-center rounded-sm border border-[#2A2A2A] bg-[#141414] text-[#D4AF37] hover:border-[#D4AF37] cursor-pointer"
+              aria-label="Back to calendar"
+              title="Back to calendar"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="flex-1 min-w-0">
               <span className="text-[10px] font-sans uppercase tracking-widest text-[#777777] block mb-0.5">
                 Selected Date
               </span>
@@ -301,7 +317,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
 
           {/* Entries List or Clear "No Entries" State */}
-          <div className="flex-1 overflow-y-auto p-5">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-5">
             {selectedDayEntries.length === 0 ? (
               <div
                 id="calendar-empty-state"
@@ -311,17 +327,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <CalendarX className="w-6 h-6 stroke-1 text-[#666666]" />
                 </div>
                 <h3 className="text-sm font-serif text-[#CCCCCC] mb-1.5">No entries recorded on this day</h3>
-                <p className="text-xs font-sans text-[#777777] leading-relaxed max-w-xs mb-5">
+                <p className="text-xs font-sans text-[#777777] leading-relaxed max-w-xs">
                   No reflection or journaling sessions were created on {formatDateOnly(selectedDate)}.
                 </p>
-                <button
-                  id="calendar-write-reflection-btn"
-                  onClick={() => onNewEntry('reflect')}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#D4AF37] hover:bg-[#E5C158] text-black font-sans font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs active:scale-98"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Start New Reflection</span>
-                </button>
               </div>
             ) : (
               <div className="space-y-3" id="calendar-entries-list">

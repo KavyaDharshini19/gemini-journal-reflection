@@ -10,6 +10,12 @@ import { HiddenVaultView } from './components/HiddenVaultView';
 import { VaultPinModal } from './components/VaultPinModal';
 import { AlertTriangle, ShieldCheck, Sparkles, Menu, BookOpen } from 'lucide-react';
 
+const DEFAULT_TITLES = ['New Reflection', 'Confidential Reflection', 'Untitled Entry', ''];
+const isEmptyDraft = (e: JournalInteraction) =>
+  e.messages.length === 0 &&
+  (!Array.isArray(e.tags) || e.tags.length === 0) &&
+  DEFAULT_TITLES.includes((e.title || '').trim());
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<AuthUserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -21,6 +27,8 @@ export default function App() {
   const [currentView, setCurrentView] = useState<'editor' | 'calendar' | 'analytics' | 'vault'>('editor');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  // A brand-new reflection lives only in memory until its first message is sent
+  const [draft, setDraft] = useState<JournalInteraction | null>(null);
 
   // Vault Security & Unlock State
   const [isVaultUnlocked, setIsVaultUnlocked] = useState(false);
@@ -42,6 +50,7 @@ export default function App() {
     if (!currentUser) {
       setInteractions([]);
       setActiveInteractionId(null);
+      setDraft(null);
       setIsVaultUnlocked(false);
       setVaultSecurity(null);
       return;
@@ -57,15 +66,14 @@ export default function App() {
         ]);
 
         if (isMounted) {
-          setInteractions(userEntries);
+          // Remove empty leftovers from earlier sessions (nothing was ever written in them)
+          userEntries
+            .filter(isEmptyDraft)
+            .forEach((e) => database.deleteInteraction(currentUser.uid, e.id).catch(() => {}));
+          setInteractions(userEntries.filter((e) => !isEmptyDraft(e)));
           setVaultSecurity(secSettings);
-          const firstVisible = userEntries.find((e) => !e.isHidden) || userEntries[0];
-          if (firstVisible) {
-            setActiveInteractionId(firstVisible.id);
-          } else {
-            // Scaffold initial blank entry
-            createNewInteraction('reflect');
-          }
+          // Always open on a fresh, blank reflection
+          startDraft('reflect');
         }
       } catch (err) {
         console.error('Failed to fetch user interactions:', err);
@@ -80,6 +88,13 @@ export default function App() {
       isMounted = false;
     };
   }, [currentUser?.uid]);
+
+  // Leaving an unsent draft (another entry, calendar, moods, vault...) silently discards it
+  useEffect(() => {
+    if (draft && (currentView !== 'editor' || activeInteractionId !== draft.id)) {
+      setDraft(null);
+    }
+  }, [draft, currentView, activeInteractionId]);
 
   const handleSignInGoogle = async () => {
     try {
@@ -100,63 +115,54 @@ export default function App() {
     setCurrentUser(null);
     setInteractions([]);
     setActiveInteractionId(null);
+    setDraft(null);
     setIsVaultUnlocked(false);
     setVaultSecurity(null);
   };
 
-  const createNewInteraction = (mode: 'reflect' | 'summarize' | 'brainstorm' = 'reflect') => {
+  // Starts a blank reflection in memory only. It is saved (and appears in the entries
+  // list) when its first message is sent; an empty one simply disappears.
+  const startDraft = (mode: 'reflect' | 'summarize' | 'brainstorm' = 'reflect', hidden = false) => {
     if (!currentUser) return;
 
-    const newId = 'entry_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+    if (draft && Boolean(draft.isHidden) === hidden && draft.messages.length === 0) {
+      setActiveInteractionId(draft.id);
+      setCurrentView('editor');
+      return;
+    }
+
+    const now = Date.now();
     const newEntry: JournalInteraction = {
-      id: newId,
+      id: 'entry_' + now + '_' + Math.random().toString(36).substring(2, 6),
       userId: currentUser.uid,
-      title: 'New Reflection',
+      title: hidden ? 'Confidential Reflection' : 'New Reflection',
       mode,
       messages: [],
       tags: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      isHidden: false,
+      createdAt: now,
+      updatedAt: now,
+      isHidden: hidden,
     };
 
-    setInteractions((prev) => [newEntry, ...prev]);
-    setActiveInteractionId(newId);
+    setDraft(newEntry);
+    setActiveInteractionId(newEntry.id);
     setCurrentView('editor');
-
-    // Save to Firestore / local storage immediately
-    database.saveInteraction(currentUser.uid, newEntry).catch((err) => {
-      console.warn('Initial save warning:', err);
-    });
-  };
-
-  const createNewHiddenInteraction = (mode: 'reflect' | 'summarize' | 'brainstorm' = 'reflect') => {
-    if (!currentUser) return;
-
-    const newId = 'entry_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-    const newEntry: JournalInteraction = {
-      id: newId,
-      userId: currentUser.uid,
-      title: 'Confidential Reflection',
-      mode,
-      messages: [],
-      tags: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      isHidden: true,
-    };
-
-    setInteractions((prev) => [newEntry, ...prev]);
-    setActiveInteractionId(newId);
-    setCurrentView('editor');
-
-    database.saveInteraction(currentUser.uid, newEntry).catch((err) => {
-      console.warn('Initial hidden save warning:', err);
-    });
   };
 
   const handleUpdateInteraction = async (updated: JournalInteraction) => {
     if (!currentUser) return;
+
+    // Draft: keep in memory until there is real content, then save it for the first time
+    if (draft && updated.id === draft.id) {
+      if (updated.messages.length === 0) {
+        setDraft(updated);
+        return;
+      }
+      setDraft(null);
+      setInteractions((prev) => [updated, ...prev.filter((i) => i.id !== updated.id)]);
+      await database.saveInteraction(currentUser.uid, updated);
+      return;
+    }
 
     setInteractions((prev) =>
       prev.map((item) => (item.id === updated.id ? updated : item))
@@ -170,15 +176,12 @@ export default function App() {
     if (!currentUser) return;
 
     await database.deleteInteraction(currentUser.uid, id);
+    setInteractions((prev) => prev.filter((i) => i.id !== id));
 
-    setInteractions((prev) => {
-      const filtered = prev.filter((i) => i.id !== id);
-      if (activeInteractionId === id) {
-        const nextVisible = filtered.find((i) => (isVaultUnlocked ? true : !i.isHidden));
-        setActiveInteractionId(nextVisible?.id || null);
-      }
-      return filtered;
-    });
+    if (activeInteractionId === id) {
+      if (currentView === 'editor') startDraft('reflect');
+      else setActiveInteractionId(null);
+    }
   };
 
   const handleUnhideInteraction = async (entry: JournalInteraction) => {
@@ -207,6 +210,7 @@ export default function App() {
 
   const handleLockVault = () => {
     setIsVaultUnlocked(false);
+    if (draft?.isHidden) setDraft(null);
     if (currentView === 'vault') {
       setCurrentView('editor');
     }
@@ -254,7 +258,10 @@ export default function App() {
 
   // Active interaction: when vault is locked, cannot view hidden reflections
   const visibleInteractions = isVaultUnlocked ? interactions : unhiddenInteractions;
-  const activeInteraction = visibleInteractions.find((i) => i.id === activeInteractionId) || visibleInteractions[0];
+  const activeInteraction =
+    draft && activeInteractionId === draft.id
+      ? draft
+      : visibleInteractions.find((i) => i.id === activeInteractionId) || visibleInteractions[0];
 
   return (
     <div className="flex flex-col md:flex-row h-dvh w-screen overflow-hidden bg-[#0A0A0A] text-[#E0E0E0] font-serif selection:bg-[#D4AF37] selection:text-black">
@@ -278,15 +285,18 @@ export default function App() {
         interactions={unhiddenInteractions}
         activeId={activeInteraction?.id || null}
         currentView={currentView}
-        onViewChange={(v) => { setCurrentView(v); setIsSidebarOpen(false); }}
+        onViewChange={(v) => {
+          if (v === 'editor') startDraft('reflect');
+          else setCurrentView(v);
+          setIsSidebarOpen(false);
+        }}
         onSelect={(entry) => {
           setActiveInteractionId(entry.id);
           setCurrentView('editor');
           setIsSidebarOpen(false);
         }}
         onNew={(mode) => {
-          createNewInteraction(mode);
-          setCurrentView('editor');
+          startDraft(mode || 'reflect');
           setIsSidebarOpen(false);
         }}
         onDelete={handleDeleteInteraction}
@@ -334,7 +344,7 @@ export default function App() {
             setActiveInteractionId(entry.id);
             setCurrentView('editor');
           }}
-          onNewHiddenEntry={() => createNewHiddenInteraction('reflect')}
+          onNewHiddenEntry={() => startDraft('reflect', true)}
           onUnhideEntry={handleUnhideInteraction}
           onDeleteEntry={handleDeleteInteraction}
           onLockVault={handleLockVault}
@@ -351,20 +361,12 @@ export default function App() {
             setActiveInteractionId(entry.id);
             setCurrentView('editor');
           }}
-          onNewEntry={(mode) => {
-            createNewInteraction(mode);
-            setCurrentView('editor');
-          }}
         />
       ) : currentView === 'analytics' ? (
         <MoodAnalytics
           interactions={visibleInteractions}
           onSelectEntry={(entry) => {
             setActiveInteractionId(entry.id);
-            setCurrentView('editor');
-          }}
-          onNewEntry={(mode) => {
-            createNewInteraction(mode);
             setCurrentView('editor');
           }}
         />
@@ -374,8 +376,6 @@ export default function App() {
           interaction={activeInteraction}
           onUpdateInteraction={handleUpdateInteraction}
           userId={currentUser.uid}
-          onOpenCalendar={() => setCurrentView('calendar')}
-          onOpenAnalytics={() => setCurrentView('analytics')}
           hasVaultPin={Boolean(vaultSecurity?.hasPin)}
           onRequestPinSetup={() => {
             setPinModalMode('setup');
@@ -389,7 +389,7 @@ export default function App() {
           <p className="text-sm font-serif text-[#CCCCCC] mb-4">No active reflection open</p>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => createNewInteraction('reflect')}
+              onClick={() => startDraft('reflect')}
               className="px-5 py-2.5 rounded-sm bg-[#D4AF37] text-black font-sans font-bold text-xs uppercase tracking-widest cursor-pointer hover:bg-[#E5C158] transition-colors"
             >
               Create New Reflection

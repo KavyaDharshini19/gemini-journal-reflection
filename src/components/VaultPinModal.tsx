@@ -239,7 +239,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
         <div className="text-center space-y-2 mb-6">
           <div className="w-12 h-12 rounded-full bg-[#1A160C] border border-[#423315] mx-auto flex items-center justify-center text-[#D4AF37]">
             {mode === 'unlock' ? (
-              <Lock className="w-5 h-5" />
+              <KeyRound className="w-5 h-5" />
             ) : mode === 'setup' ? (
               <KeyRound className="w-5 h-5" />
             ) : (
