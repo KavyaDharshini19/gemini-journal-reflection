@@ -1,6 +1,18 @@
 # Gemini Journal & Reflection
 
-A production-grade, user-authenticated journaling web application powered by **Gemini 3.6 Flash** and **Cloud Firestore**, with strict user data isolation and Secret Manager integration.
+A user-authenticated journaling web application powered by **Gemini** and **Cloud Firestore**, built with security-first practices: Google sign-in, server-side token verification, owner-only Firestore rules and Secret Manager for the API key.
+
+> **Demo project only.** This is a portfolio and learning project, not a production service. Please use test content only and do not store sensitive or confidential information in it. It runs on a small personal budget and may be rate-limited or taken offline at any time.
+
+## Known Limits
+
+- **Not end-to-end encrypted.** Data is encrypted at rest by Google's infrastructure and each user can only read their own entries, but the project owner could view stored data in the Firebase console.
+- **The hidden vault is a screen lock, not encryption.** The PIN is checked on the device and hides entries from view; it does not encrypt them.
+- **Entries are sent to Google's Gemini API** to generate replies, summaries and mood labels.
+- **Usage limits.** Each user can send 50 Gemini messages per day (8 per minute). Counters are kept in server memory, so with several Cloud Run instances the real ceiling can be higher. Change the daily number with the `DAILY_MESSAGE_LIMIT` environment variable.
+- **Exports.** PDF export cannot render emoji or non-Latin scripts (for example Tamil); the Word export (`.doc`) can.
+- **No formal security audit or penetration test** has been done.
+- **Not medical or mental-health advice.**
 
 ---
 
