@@ -22,6 +22,10 @@ interface VaultPinModalProps {
   onClose: () => void;
   onSuccess: () => void;
   onSecurityUpdated?: (newSec: VaultSecuritySettings) => void;
+  /** Optional wording for the unlock mode, e.g. when the PIN confirms a single action */
+  heading?: string;
+  subheading?: string;
+  submitLabel?: string;
 }
 
 export const VaultPinModal: React.FC<VaultPinModalProps> = ({
@@ -32,6 +36,9 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
   onClose,
   onSuccess,
   onSecurityUpdated,
+  heading,
+  subheading,
+  submitLabel,
 }) => {
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -219,9 +226,9 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[color:var(--scrim-85)] backdrop-blur-xs font-sans">
       <div
-        className="w-full max-w-sm rounded-sm bg-[#0C0C0C] border border-[#2B2B2B] shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-sm rounded-sm bg-[color:var(--c-0C0C0C)] border border-[color:var(--c-2B2B2B)] shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
         aria-labelledby="vault-modal-title"
@@ -229,7 +236,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-[#777777] hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 text-[color:var(--c-777777)] hover:text-[color:var(--c-FFFFFF)] transition-colors cursor-pointer"
           title="Close dialog"
         >
           <X className="w-4 h-4" />
@@ -237,7 +244,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
 
         {/* Modal Header */}
         <div className="text-center space-y-2 mb-6">
-          <div className="w-12 h-12 rounded-full bg-[#1A160C] border border-[#423315] mx-auto flex items-center justify-center text-[#D4AF37]">
+          <div className="w-12 h-12 rounded-full bg-[color:var(--c-1A160C)] border border-[color:var(--c-423315)] mx-auto flex items-center justify-center text-[color:var(--c-D4AF37)]">
             {mode === 'unlock' ? (
               <KeyRound className="w-5 h-5" />
             ) : mode === 'setup' ? (
@@ -246,16 +253,16 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
               <ShieldCheck className="w-5 h-5" />
             )}
           </div>
-          <h2 id="vault-modal-title" className="text-lg font-serif font-light text-[#F0F0F0]">
+          <h2 id="vault-modal-title" className="text-lg font-serif font-light text-[color:var(--c-F0F0F0)]">
             {mode === 'unlock'
-              ? 'Unlock Private Vault'
+              ? heading || 'Unlock Private Vault'
               : mode === 'setup'
               ? 'Set Up Vault PIN'
               : 'Change Vault PIN'}
           </h2>
-          <p className="text-xs text-[#777777]">
+          <p className="text-xs text-[color:var(--c-777777)]">
             {mode === 'unlock'
-              ? 'Enter your 4–6 digit PIN to view hidden reflections'
+              ? subheading || 'Enter your 4–6 digit PIN to view hidden reflections'
               : mode === 'setup'
               ? 'Create a 4–6 digit PIN to protect your private journal entries'
               : 'Enter your current PIN and choose a new 4–6 digit PIN'}
@@ -266,15 +273,15 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
         {error && (
           <div
             id="vault-pin-error-msg"
-            className="mb-4 p-2.5 rounded-xs bg-[#241212] border border-rose-900/60 text-xs text-rose-300 flex items-start gap-2 animate-in shake"
+            className="mb-4 p-2.5 rounded-xs bg-[color:var(--c-241212)] border border-[color:var(--danger-border)] text-xs text-[color:var(--danger-text)] flex items-start gap-2 animate-in shake"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-[color:var(--danger-text)] mt-0.5" />
             <span className="leading-snug">{error}</span>
           </div>
         )}
 
         {lockoutRemaining > 0 && (
-          <div className="mb-4 p-2.5 rounded-xs bg-[#241B0D] border border-amber-900/60 text-xs text-amber-300 flex items-center justify-between">
+          <div className="mb-4 p-2.5 rounded-xs bg-[color:var(--c-241B0D)] border border-[color:var(--warn-border)] text-xs text-[color:var(--warn)] flex items-center justify-between">
             <span>Rate limited: Security cooldown</span>
             <span className="font-mono font-bold">{lockoutRemaining}s</span>
           </div>
@@ -284,7 +291,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
           {/* Current PIN (Change Mode Only) */}
           {mode === 'change' && (
             <div className="space-y-1">
-              <label className="text-[11px] font-mono text-[#999999] uppercase tracking-wider">
+              <label className="text-[11px] font-mono text-[color:var(--c-999999)] uppercase tracking-wider">
                 Current PIN
               </label>
               <input
@@ -295,7 +302,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
                 value={currentPin}
                 onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, ''))}
                 placeholder="Current 4–6 digits"
-                className="w-full px-3 py-2 text-center text-sm font-mono tracking-widest rounded-xs bg-[#141414] border border-[#2B2B2B] focus:border-[#D4AF37] focus:outline-hidden text-white placeholder-[#555555]"
+                className="w-full px-3 py-2 text-center text-sm font-mono tracking-widest rounded-xs bg-[color:var(--c-141414)] border border-[color:var(--c-2B2B2B)] focus:border-[color:var(--c-D4AF37)] focus:outline-hidden text-[color:var(--c-FFFFFF)] placeholder-[color:var(--c-555555)]"
                 required
               />
             </div>
@@ -304,13 +311,13 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
           {/* Primary PIN Input */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-mono text-[#999999] uppercase tracking-wider">
+              <label className="text-[11px] font-mono text-[color:var(--c-999999)] uppercase tracking-wider">
                 {mode === 'change' ? 'New PIN' : 'PIN (4–6 Digits)'}
               </label>
               <button
                 type="button"
                 onClick={() => setShowDigits(!showDigits)}
-                className="text-[10px] text-[#777777] hover:text-[#CCCCCC] flex items-center gap-1 cursor-pointer"
+                className="text-[10px] text-[color:var(--c-777777)] hover:text-[color:var(--c-CCCCCC)] flex items-center gap-1 cursor-pointer"
               >
                 {showDigits ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                 <span>{showDigits ? 'Hide' : 'Show'}</span>
@@ -327,7 +334,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
               placeholder="••••"
-              className="w-full px-3 py-2.5 text-center text-lg font-mono tracking-[0.3em] rounded-xs bg-[#141414] border border-[#2B2B2B] focus:border-[#D4AF37] focus:bg-[#181818] focus:outline-hidden text-white placeholder-[#444444] disabled:opacity-40 transition-all"
+              className="w-full px-3 py-2.5 text-center text-lg font-mono tracking-[0.3em] rounded-xs bg-[color:var(--c-141414)] border border-[color:var(--c-2B2B2B)] focus:border-[color:var(--c-D4AF37)] focus:bg-[color:var(--c-181818)] focus:outline-hidden text-[color:var(--c-FFFFFF)] placeholder-[color:var(--c-444444)] disabled:opacity-40 transition-all"
               autoFocus
               required
             />
@@ -336,7 +343,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
           {/* Confirm PIN (Setup & Change Modes) */}
           {(mode === 'setup' || mode === 'change') && (
             <div className="space-y-1">
-              <label className="text-[11px] font-mono text-[#999999] uppercase tracking-wider">
+              <label className="text-[11px] font-mono text-[color:var(--c-999999)] uppercase tracking-wider">
                 Confirm PIN
               </label>
               <input
@@ -349,7 +356,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
                 value={confirmPin}
                 onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
                 placeholder="••••"
-                className="w-full px-3 py-2.5 text-center text-lg font-mono tracking-[0.3em] rounded-xs bg-[#141414] border border-[#2B2B2B] focus:border-[#D4AF37] focus:bg-[#181818] focus:outline-hidden text-white placeholder-[#444444] disabled:opacity-40 transition-all"
+                className="w-full px-3 py-2.5 text-center text-lg font-mono tracking-[0.3em] rounded-xs bg-[color:var(--c-141414)] border border-[color:var(--c-2B2B2B)] focus:border-[color:var(--c-D4AF37)] focus:bg-[color:var(--c-181818)] focus:outline-hidden text-[color:var(--c-FFFFFF)] placeholder-[color:var(--c-444444)] disabled:opacity-40 transition-all"
                 required
               />
             </div>
@@ -361,7 +368,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
               <span
                 key={idx}
                 className={`w-2 h-2 rounded-full transition-all ${
-                  idx < pin.length ? 'bg-[#D4AF37] scale-110' : 'bg-[#2B2B2B]'
+                  idx < pin.length ? 'bg-[color:var(--c-D4AF37)] scale-110' : 'bg-[color:var(--c-2B2B2B)]'
                 }`}
               />
             ))}
@@ -372,7 +379,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 rounded-xs border border-[#262626] bg-[#141414] hover:bg-[#1F1F1F] text-xs font-sans text-[#888888] hover:text-white transition-colors cursor-pointer"
+              className="flex-1 py-2 rounded-xs border border-[color:var(--c-262626)] bg-[color:var(--c-141414)] hover:bg-[color:var(--c-1F1F1F)] text-xs font-sans text-[color:var(--c-888888)] hover:text-[color:var(--c-FFFFFF)] transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -380,7 +387,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
               id="vault-pin-submit-btn"
               type="submit"
               disabled={pin.length < 4 || lockoutRemaining > 0 || loading}
-              className="flex-1 py-2 rounded-xs bg-[#D4AF37] hover:bg-[#E5C158] text-black font-sans font-bold text-xs uppercase tracking-wider transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center gap-1.5 shadow-xs active:scale-98"
+              className="flex-1 py-2 rounded-xs bg-[color:var(--c-D4AF37)] hover:bg-[color:var(--c-E5C158)] text-[color:var(--on-accent)] font-sans font-bold text-xs uppercase tracking-wider transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center gap-1.5 shadow-xs active:scale-98"
             >
               {loading ? (
                 <>
@@ -390,7 +397,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
               ) : mode === 'unlock' ? (
                 <>
                   <Unlock className="w-3.5 h-3.5" />
-                  <span>Unlock</span>
+                  <span>{submitLabel || 'Unlock'}</span>
                 </>
               ) : mode === 'setup' ? (
                 <>
@@ -408,7 +415,7 @@ export const VaultPinModal: React.FC<VaultPinModalProps> = ({
         </form>
 
         {/* Security Hygiene Notice */}
-        <p className="text-[10px] text-center text-[#555555] font-mono mt-4">
+        <p className="text-[10px] text-center text-[color:var(--c-555555)] font-mono mt-4">
           PIN-protected on this device with a salted hash • Zero plaintext storage
         </p>
       </div>

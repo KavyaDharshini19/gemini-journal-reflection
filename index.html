@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="var(--c-050505)" />
+    <script>try{var t=localStorage.getItem("aura_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <title>Gemini Journal & Reflection</title>
     <meta name="description" content="User-authenticated multi-turn reflection journal powered by Gemini 3.6 Flash and Cloud Firestore with strict user isolation." />
     <meta property="og:title" content="Gemini Journal & Reflection" />
@@ -13,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#0A0A0A] text-[#E0E0E0]">
+  <body class="bg-[color:var(--c-0A0A0A)] text-[color:var(--c-E0E0E0)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

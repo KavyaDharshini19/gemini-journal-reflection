@@ -71,33 +71,47 @@ export function getMoodColor(mood: string): {
   border: string;
   text: string;
   dotColor: string;
+  bgCss: string;
+  borderCss: string;
+  textCss: string;
 } {
+  // Tints are mixed from the mood's hue and the active theme (page / ink colors), so the same
+  // chips read well on dark and light themes. --mood-text is set per theme in theme.css.
   const valence = getMoodValence(mood);
   if (valence >= 1) {
     return {
       hex: '#D4AF37',
-      bg: 'bg-[#1C180E]',
-      border: 'border-[#4A3D19]',
-      text: 'text-[#E5C158]',
+      bg: 'bg-[color-mix(in_srgb,#D4AF37_9%,var(--c-0A0A0A))]',
+      border: 'border-[color-mix(in_srgb,#D4AF37_31%,var(--c-0A0A0A))]',
+      text: 'text-[color-mix(in_srgb,#D4AF37_var(--mood-text),var(--c-FFFFFF))]',
       dotColor: 'bg-[#D4AF37]',
+      bgCss: 'color-mix(in srgb, #D4AF37 9%, var(--c-0A0A0A))',
+      borderCss: 'color-mix(in srgb, #D4AF37 31%, var(--c-0A0A0A))',
+      textCss: 'color-mix(in srgb, #D4AF37 var(--mood-text), var(--c-FFFFFF))',
     };
   }
   if (valence <= -1) {
     return {
       hex: '#FB7185',
-      bg: 'bg-[#231215]',
-      border: 'border-[#5A222B]',
-      text: 'text-[#FDA4AF]',
+      bg: 'bg-[color-mix(in_srgb,#FB7185_10%,var(--c-0A0A0A))]',
+      border: 'border-[color-mix(in_srgb,#FB7185_31%,var(--c-0A0A0A))]',
+      text: 'text-[color-mix(in_srgb,#FB7185_var(--mood-text),var(--c-FFFFFF))]',
       dotColor: 'bg-[#FB7185]',
+      bgCss: 'color-mix(in srgb, #FB7185 10%, var(--c-0A0A0A))',
+      borderCss: 'color-mix(in srgb, #FB7185 31%, var(--c-0A0A0A))',
+      textCss: 'color-mix(in srgb, #FB7185 var(--mood-text), var(--c-FFFFFF))',
     };
   }
   // Grounded / Reflective
   return {
     hex: '#38BDF8',
-    bg: 'bg-[#0E1A24]',
-    border: 'border-[#1E3A52]',
-    text: 'text-[#7DD3FC]',
+    bg: 'bg-[color-mix(in_srgb,#38BDF8_10%,var(--c-0A0A0A))]',
+    border: 'border-[color-mix(in_srgb,#38BDF8_30%,var(--c-0A0A0A))]',
+    text: 'text-[color-mix(in_srgb,#38BDF8_var(--mood-text),var(--c-FFFFFF))]',
     dotColor: 'bg-[#38BDF8]',
+    bgCss: 'color-mix(in srgb, #38BDF8 10%, var(--c-0A0A0A))',
+    borderCss: 'color-mix(in srgb, #38BDF8 30%, var(--c-0A0A0A))',
+    textCss: 'color-mix(in srgb, #38BDF8 var(--mood-text), var(--c-FFFFFF))',
   };
 }
 

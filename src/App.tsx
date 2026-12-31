@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { auth, database } from './firebase';
 import { JournalInteraction, AuthUserProfile, VaultSecuritySettings } from './types';
 import { LandingPage } from './components/LandingPage';
@@ -8,7 +8,7 @@ import { CalendarView } from './components/CalendarView';
 import { MoodAnalytics } from './components/MoodAnalytics';
 import { HiddenVaultView } from './components/HiddenVaultView';
 import { VaultPinModal } from './components/VaultPinModal';
-import { AlertTriangle, ShieldCheck, Sparkles, Menu, BookOpen } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, Sparkles, Menu, BookOpen, Lock } from 'lucide-react';
 
 const DEFAULT_TITLES = ['New Reflection', 'Confidential Reflection', 'Untitled Entry', ''];
 const isEmptyDraft = (e: JournalInteraction) =>
@@ -34,6 +34,14 @@ export default function App() {
   const [isVaultUnlocked, setIsVaultUnlocked] = useState(false);
   const [vaultSecurity, setVaultSecurity] = useState<VaultSecuritySettings | null>(null);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  // Small floating confirmation (e.g. "Moved to vault"); lives here so it survives the editor swapping entries
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = (message: string) => {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
+  };
   const [pinModalMode, setPinModalMode] = useState<'setup' | 'unlock' | 'change'>('unlock');
 
   // Subscribe to auth state
@@ -230,10 +238,10 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center font-serif">
+      <div className="min-h-screen bg-[color:var(--c-0A0A0A)] flex items-center justify-center font-serif">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-9 h-9 rounded-full border-2 border-[#262626] border-t-[#D4AF37] animate-spin" />
-          <span className="text-xs text-[#888888] font-sans tracking-widest uppercase text-[10px]">
+          <div className="w-9 h-9 rounded-full border-2 border-[color:var(--c-262626)] border-t-[color:var(--c-D4AF37)] animate-spin" />
+          <span className="text-xs text-[color:var(--c-888888)] font-sans tracking-widest uppercase text-[10px]">
             Initializing secure session...
           </span>
         </div>
@@ -264,17 +272,16 @@ export default function App() {
       : visibleInteractions.find((i) => i.id === activeInteractionId) || visibleInteractions[0];
 
   return (
-    <div className="flex flex-col md:flex-row h-dvh w-screen overflow-hidden bg-[#0A0A0A] text-[#E0E0E0] font-serif selection:bg-[#D4AF37] selection:text-black">
+    <div className="flex flex-col md:flex-row h-dvh w-screen overflow-hidden bg-[color:var(--c-0A0A0A)] text-[color:var(--c-E0E0E0)] font-serif selection:bg-[color:var(--c-D4AF37)] selection:text-[color:var(--on-accent)]">
       {/* Mobile top bar (phones only) */}
-      <header className="md:hidden shrink-0 h-14 px-3 flex items-center gap-3 border-b border-[#222222] bg-[#111111] z-20">
+      <header className="md:hidden shrink-0 h-11 px-3 flex items-center gap-3 border-b border-[color:var(--c-222222)] bg-[color:var(--c-111111)] z-20">
         <button
           onClick={() => setIsSidebarOpen(true)}
           aria-label="Open menu"
-          className="p-2 -ml-1 rounded-sm text-[#D4AF37] hover:bg-[#1A1A1A] cursor-pointer"
+          className="p-2 -ml-1 rounded-sm text-[color:var(--c-D4AF37)] hover:bg-[color:var(--c-1A1A1A)] cursor-pointer"
         >
           <Menu className="w-5 h-5" />
         </button>
-        <span className="text-sm font-light tracking-widest uppercase text-[#D4AF37]">Aura</span>
       </header>
 
       <div
@@ -315,20 +322,20 @@ export default function App() {
       </div>
       {isSidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/60 md:hidden"
+          className="fixed inset-0 z-30 bg-[color:var(--scrim-60)] md:hidden"
           onClick={() => setIsSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
 
       {isSidebarCollapsed && (
-        <div className="hidden md:flex flex-col items-center w-14 shrink-0 border-r border-[#222222] bg-[#111111] py-5">
+        <div className="hidden md:flex flex-col items-center w-14 shrink-0 border-r border-[color:var(--c-222222)] bg-[color:var(--c-111111)] py-5">
           <button
             type="button"
             onClick={() => setIsSidebarCollapsed(false)}
             title="Show sidebar"
             aria-label="Show sidebar"
-            className="w-8 h-8 rounded-sm bg-[#161616] border border-[#333333] hover:border-[#D4AF37] flex items-center justify-center text-[#D4AF37] cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-sm bg-[color:var(--c-161616)] border border-[color:var(--c-333333)] hover:border-[color:var(--c-D4AF37)] flex items-center justify-center text-[color:var(--c-D4AF37)] cursor-pointer transition-colors"
           >
             <BookOpen className="w-3.5 h-3.5" />
           </button>
@@ -377,26 +384,25 @@ export default function App() {
           onUpdateInteraction={handleUpdateInteraction}
           userId={currentUser.uid}
           hasVaultPin={Boolean(vaultSecurity?.hasPin)}
-          onRequestPinSetup={() => {
-            setPinModalMode('setup');
-            setIsPinModalOpen(true);
-          }}
+          vaultSecurity={vaultSecurity}
+          onVaultSecurityUpdated={(sec) => setVaultSecurity(sec)}
+          onNotify={showToast}
           onOpenVault={handleOpenVaultTrigger}
         />
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center bg-[#050505] text-[#777777] p-8">
-          <Sparkles className="w-8 h-8 text-[#D4AF37] mb-3" />
-          <p className="text-sm font-serif text-[#CCCCCC] mb-4">No active reflection open</p>
+        <div className="flex-1 flex flex-col items-center justify-center bg-[color:var(--app-bg)] text-[color:var(--c-777777)] p-8">
+          <Sparkles className="w-8 h-8 text-[color:var(--c-D4AF37)] mb-3" />
+          <p className="text-sm font-serif text-[color:var(--c-CCCCCC)] mb-4">No active reflection open</p>
           <div className="flex items-center gap-3">
             <button
               onClick={() => startDraft('reflect')}
-              className="px-5 py-2.5 rounded-sm bg-[#D4AF37] text-black font-sans font-bold text-xs uppercase tracking-widest cursor-pointer hover:bg-[#E5C158] transition-colors"
+              className="px-5 py-2.5 rounded-sm bg-[color:var(--c-D4AF37)] text-[color:var(--on-accent)] font-sans font-bold text-xs uppercase tracking-widest cursor-pointer hover:bg-[color:var(--c-E5C158)] transition-colors"
             >
               Create New Reflection
             </button>
             <button
               onClick={() => setCurrentView('calendar')}
-              className="px-5 py-2.5 rounded-sm bg-[#161616] border border-[#2B2B2B] text-[#CCCCCC] font-sans font-medium text-xs uppercase tracking-wider cursor-pointer hover:border-[#D4AF37] hover:text-[#D4AF37] transition-colors"
+              className="px-5 py-2.5 rounded-sm bg-[color:var(--c-161616)] border border-[color:var(--c-2B2B2B)] text-[color:var(--c-CCCCCC)] font-sans font-medium text-xs uppercase tracking-wider cursor-pointer hover:border-[color:var(--c-D4AF37)] hover:text-[color:var(--c-D4AF37)] transition-colors"
             >
               Open Calendar
             </button>
@@ -404,6 +410,19 @@ export default function App() {
         </div>
       )}
       </div>
+
+      {/* Floating confirmation */}
+      {toast && (
+        <div
+          id="app-toast"
+          role="status"
+          aria-live="polite"
+          className="fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] max-w-[90vw] px-4 py-2.5 rounded-sm bg-[color:var(--c-0D0D0D)] border border-[color:var(--c-D4AF37)]/60 shadow-2xl flex items-center gap-2 text-xs font-sans text-[color:var(--c-E8D9A0)] animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          <Lock className="w-3.5 h-3.5 text-[color:var(--c-D4AF37)] shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
 
       {/* Vault PIN Setup / Unlock Modal */}
       {isPinModalOpen && (

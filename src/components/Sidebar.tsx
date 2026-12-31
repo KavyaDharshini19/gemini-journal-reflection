@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ThemePicker } from './ThemePicker';
 import { JournalInteraction } from '../types';
 import { formatDate, getSnippet } from '../utils/helpers';
 import {
@@ -119,18 +120,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const getModeIcon = (mode: string) => {
     switch (mode) {
       case 'summarize':
-        return <FileText className="w-3.5 h-3.5 text-blue-600" />;
+        return <FileText className="w-3.5 h-3.5 text-[color:var(--icon-blue)]" />;
       case 'brainstorm':
-        return <Lightbulb className="w-3.5 h-3.5 text-amber-600" />;
+        return <Lightbulb className="w-3.5 h-3.5 text-[color:var(--icon-amber)]" />;
       default:
-        return <Sparkles className="w-3.5 h-3.5 text-emerald-600" />;
+        return <Sparkles className="w-3.5 h-3.5 text-[color:var(--icon-green)]" />;
     }
   };
 
   return (
-    <aside className="w-full md:w-80 border-r border-[#222222] bg-[#111111] text-[#E0E0E0] flex flex-col h-full shrink-0 select-none font-serif">
+    <aside className="w-full md:w-80 border-r border-[color:var(--c-222222)] bg-[color:var(--c-111111)] text-[color:var(--c-E0E0E0)] flex flex-col h-full shrink-0 select-none font-serif">
       {/* Header & New Entry */}
-      <div className="p-5 border-b border-[#222222] flex flex-col gap-4">
+      <div className="p-3 md:p-5 border-b border-[color:var(--c-222222)] flex flex-col gap-2 md:gap-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <button
@@ -138,13 +139,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onToggleSidebar}
               title="Hide sidebar"
               aria-label="Hide sidebar"
-              className="w-8 h-8 rounded-sm bg-[#161616] border border-[#333333] hover:border-[#D4AF37] flex items-center justify-center text-[#D4AF37] cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-sm bg-[color:var(--c-161616)] border border-[color:var(--c-333333)] hover:border-[color:var(--c-D4AF37)] flex items-center justify-center text-[color:var(--c-D4AF37)] cursor-pointer transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5" />
             </button>
-            <span className="font-light text-base tracking-widest uppercase text-[#D4AF37]">Archives</span>
+            <span className="font-light text-base tracking-widest uppercase text-[color:var(--c-D4AF37)]">Archives</span>
           </div>
-          <span className="text-[10px] font-mono text-[#666666] bg-[#1A1A1A] border border-[#262626] px-2 py-0.5 rounded-sm">
+          <span className="text-[10px] font-mono text-[color:var(--c-666666)] bg-[color:var(--c-1A1A1A)] border border-[color:var(--c-262626)] px-2 py-0.5 rounded-sm">
             {interactions.length} {interactions.length === 1 ? 'entry' : 'entries'}
           </span>
         </div>
@@ -153,22 +154,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           id="sidebar-new-entry-btn"
           onClick={() => onNew('reflect')}
-          className="w-full flex items-center justify-center gap-2 py-3 px-3 rounded-sm bg-[#D4AF37] hover:bg-[#E5C158] text-black font-sans font-bold text-xs uppercase tracking-widest transition-all shadow-xs cursor-pointer active:scale-98"
+          className="w-full flex items-center justify-center gap-2 py-2 md:py-3 px-3 rounded-sm bg-[color:var(--c-D4AF37)] hover:bg-[color:var(--c-E5C158)] text-[color:var(--on-accent)] font-sans font-bold text-xs uppercase tracking-widest transition-all shadow-xs cursor-pointer active:scale-98"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>New Journal Entry</span>
         </button>
 
         {/* Dashboard View Switcher: Journal Editor vs. Calendar View vs. Mood Trends */}
-        <div className="pt-2 border-t border-[#1F1F1F] font-sans">
-          <div className="grid grid-cols-3 p-1 rounded-sm bg-[#0A0A0A] border border-[#222222]">
+        <div className="pt-1.5 md:pt-2 border-t border-[color:var(--c-1F1F1F)] font-sans">
+          <div className="grid grid-cols-3 p-1 rounded-sm bg-[color:var(--c-0A0A0A)] border border-[color:var(--c-222222)]">
             <button
               id="sidebar-view-editor-btn"
               onClick={() => onViewChange('editor')}
               className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-xs text-xs font-medium transition-all cursor-pointer ${
                 currentView === 'editor'
-                  ? 'bg-[#222222] text-[#D4AF37] shadow-xs'
-                  : 'text-[#888888] hover:text-[#CCCCCC]'
+                  ? 'bg-[color:var(--c-222222)] text-[color:var(--c-D4AF37)] shadow-xs'
+                  : 'text-[color:var(--c-888888)] hover:text-[color:var(--c-CCCCCC)]'
               }`}
               title="Journal Editor View"
             >
@@ -180,8 +181,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onViewChange('calendar')}
               className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-xs text-xs font-medium transition-all cursor-pointer ${
                 currentView === 'calendar'
-                  ? 'bg-[#222222] text-[#D4AF37] shadow-xs'
-                  : 'text-[#888888] hover:text-[#CCCCCC]'
+                  ? 'bg-[color:var(--c-222222)] text-[color:var(--c-D4AF37)] shadow-xs'
+                  : 'text-[color:var(--c-888888)] hover:text-[color:var(--c-CCCCCC)]'
               }`}
               title="Calendar Month & Timeline"
             >
@@ -193,8 +194,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onViewChange('analytics')}
               className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-xs text-xs font-medium transition-all cursor-pointer ${
                 currentView === 'analytics'
-                  ? 'bg-[#222222] text-[#D4AF37] shadow-xs'
-                  : 'text-[#888888] hover:text-[#CCCCCC]'
+                  ? 'bg-[color:var(--c-222222)] text-[color:var(--c-D4AF37)] shadow-xs'
+                  : 'text-[color:var(--c-888888)] hover:text-[color:var(--c-CCCCCC)]'
               }`}
               title="Mood-Trend Analytics & Trajectory"
             >
@@ -204,15 +205,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           {/* Hidden Vault Access Card */}
-          <div className="pt-2 font-sans">
+          <div className="pt-1.5 md:pt-2 font-sans">
             <div
               id="sidebar-hidden-vault-card"
-              className={`p-2.5 rounded-sm border transition-all ${
+              className={`p-2 md:p-2.5 rounded-sm border transition-all ${
                 isVaultUnlocked
                   ? currentView === 'vault'
-                    ? 'bg-[#1C160B] border-[#D4AF37] text-white shadow-xs'
-                    : 'bg-[#14120B] border-[#4A3816] text-[#E0E0E0] hover:border-[#D4AF37]'
-                  : 'bg-[#0E0E0E] border-[#222222] hover:border-[#383838] text-[#888888]'
+                    ? 'bg-[color:var(--c-1C160B)] border-[color:var(--c-D4AF37)] text-[color:var(--c-FFFFFF)] shadow-xs'
+                    : 'bg-[color:var(--c-14120B)] border-[color:var(--c-4A3816)] text-[color:var(--c-E0E0E0)] hover:border-[color:var(--c-D4AF37)]'
+                  : 'bg-[color:var(--c-0E0E0E)] border-[color:var(--c-222222)] hover:border-[color:var(--c-383838)] text-[color:var(--c-888888)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -226,28 +227,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div
                     className={`w-6 h-6 rounded-xs flex items-center justify-center shrink-0 ${
                       isVaultUnlocked
-                        ? 'bg-[#2A200B] text-[#D4AF37] border border-[#533F17]'
-                        : 'bg-[#181818] text-[#777777] border border-[#2B2B2B]'
+                        ? 'bg-[color:var(--c-2A200B)] text-[color:var(--c-D4AF37)] border border-[color:var(--c-533F17)]'
+                        : 'bg-[color:var(--c-181818)] text-[color:var(--c-777777)] border border-[color:var(--c-2B2B2B)]'
                     }`}
                   >
                     {isVaultUnlocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-sans font-medium flex items-center gap-1.5">
-                      <span className={isVaultUnlocked ? 'text-[#F0F0F0]' : 'text-[#CCCCCC]'}>
+                      <span className={isVaultUnlocked ? 'text-[color:var(--c-F0F0F0)]' : 'text-[color:var(--c-CCCCCC)]'}>
                         Private Vault
                       </span>
                       <span
                         className={`text-[9px] font-mono px-1.5 py-0.2 rounded-xs uppercase tracking-wider ${
                           isVaultUnlocked
-                            ? 'bg-[#291F0B] text-[#D4AF37] border border-[#4B3914]'
-                            : 'bg-[#191919] text-[#777777] border border-[#282828]'
+                            ? 'bg-[color:var(--c-291F0B)] text-[color:var(--c-D4AF37)] border border-[color:var(--c-4B3914)]'
+                            : 'bg-[color:var(--c-191919)] text-[color:var(--c-777777)] border border-[color:var(--c-282828)]'
                         }`}
                       >
                         {hiddenCount} {hiddenCount === 1 ? 'entry' : 'entries'}
                       </span>
                     </div>
-                    <div className="text-[10px] text-[#666666] truncate font-mono">
+                    <div className="text-[10px] text-[color:var(--c-666666)] truncate font-mono">
                       {isVaultUnlocked ? 'Vault unlocked • Active' : 'PIN-protected • Locked'}
                     </div>
                   </div>
@@ -261,8 +262,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={onOpenVault}
                       className={`px-2 py-1 rounded-xs text-[10px] font-sans uppercase tracking-wider transition-colors cursor-pointer ${
                         currentView === 'vault'
-                          ? 'bg-[#D4AF37] text-black font-bold'
-                          : 'bg-[#1E1A11] border border-[#443312] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-black'
+                          ? 'bg-[color:var(--c-D4AF37)] text-[color:var(--on-accent)] font-bold'
+                          : 'bg-[color:var(--c-1E1A11)] border border-[color:var(--c-443312)] text-[color:var(--c-D4AF37)] hover:bg-[color:var(--c-D4AF37)] hover:text-[color:var(--on-accent)]'
                       }`}
                     >
                       View
@@ -271,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       type="button"
                       id="sidebar-vault-lock-btn"
                       onClick={onLockVault}
-                      className="p-1 rounded-xs text-[#777777] hover:text-rose-300 hover:bg-[#241313] transition-colors cursor-pointer"
+                      className="p-1 rounded-xs text-[color:var(--c-777777)] hover:text-[color:var(--danger-text)] hover:bg-[color:var(--c-241313)] transition-colors cursor-pointer"
                       title="Lock Vault now"
                     >
                       <Lock className="w-3.5 h-3.5" />
@@ -282,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     type="button"
                     id="sidebar-vault-unlock-btn"
                     onClick={onOpenVault}
-                    className="p-1.5 rounded-xs bg-[#161616] hover:bg-[#221A0F] border border-[#2A2A2A] hover:border-[#D4AF37] text-[#D4AF37] transition-all cursor-pointer flex items-center"
+                    className="p-1.5 rounded-xs bg-[color:var(--c-161616)] hover:bg-[color:var(--c-221A0F)] border border-[color:var(--c-2A2A2A)] hover:border-[color:var(--c-D4AF37)] text-[color:var(--c-D4AF37)] transition-all cursor-pointer flex items-center"
                     title="Unlock private vault"
                     aria-label="Unlock private vault"
                   >
@@ -296,17 +297,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Search Bar + Tag Filter (icon opens a floating list) */}
-      <div className="p-3 border-b border-[#222222] flex flex-col gap-2">
+      <div className="p-2 md:p-3 border-b border-[color:var(--c-222222)] flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <div className="relative flex items-center flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 absolute left-3 text-[#555555] pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-3 text-[color:var(--c-555555)] pointer-events-none" />
             <input
               id="sidebar-search-input"
               type="text"
               placeholder="Search past entries..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 text-xs font-sans rounded-sm bg-[#0D0D0D] border border-[#262626] focus:outline-hidden focus:border-[#D4AF37] focus:bg-[#111111] transition-all text-[#E0E0E0] placeholder-[#555555]"
+              className="w-full pl-8 pr-3 py-2 text-xs font-sans rounded-sm bg-[color:var(--c-0D0D0D)] border border-[color:var(--c-262626)] focus:outline-hidden focus:border-[color:var(--c-D4AF37)] focus:bg-[color:var(--c-111111)] transition-all text-[color:var(--c-E0E0E0)] placeholder-[color:var(--c-555555)]"
             />
           </div>
 
@@ -320,21 +321,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title={selectedTag ? `Filtering by #${selectedTag}` : 'Filter by tag'}
               className={`relative w-9 h-9 flex items-center justify-center rounded-sm border transition-colors cursor-pointer ${
                 selectedTag || tagMenuOpen
-                  ? 'bg-[#221D10] border-[#D4AF37] text-[#D4AF37]'
-                  : 'bg-[#0D0D0D] border-[#262626] text-[#888888] hover:border-[#D4AF37] hover:text-[#D4AF37]'
+                  ? 'bg-[color:var(--c-221D10)] border-[color:var(--c-D4AF37)] text-[color:var(--c-D4AF37)]'
+                  : 'bg-[color:var(--c-0D0D0D)] border-[color:var(--c-262626)] text-[color:var(--c-888888)] hover:border-[color:var(--c-D4AF37)] hover:text-[color:var(--c-D4AF37)]'
               }`}
             >
               <Tag className="w-4 h-4" />
-              {selectedTag && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#D4AF37]" />}
+              {selectedTag && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[color:var(--c-D4AF37)]" />}
             </button>
 
             {tagMenuOpen && (
               <div
                 id="sidebar-tag-filter-menu"
-                className="absolute right-0 top-full mt-2 z-50 w-64 max-w-[80vw] rounded-sm border border-[#2B2B2B] bg-[#0D0D0D] shadow-2xl p-3 font-sans"
+                className="absolute right-0 top-full mt-2 z-50 w-64 max-w-[80vw] rounded-sm border border-[color:var(--c-2B2B2B)] bg-[color:var(--c-0D0D0D)] shadow-2xl p-3 font-sans"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] uppercase tracking-wider text-[#999999]">Filter by tag</span>
+                  <span className="text-[11px] uppercase tracking-wider text-[color:var(--c-999999)]">Filter by tag</span>
                   {selectedTag && (
                     <button
                       id="clear-tag-filter-btn"
@@ -343,7 +344,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         setSelectedTag(null);
                         setTagMenuOpen(false);
                       }}
-                      className="text-[10px] font-mono uppercase tracking-wider text-[#888888] hover:text-[#D4AF37] transition-colors cursor-pointer flex items-center gap-1"
+                      className="text-[10px] font-mono uppercase tracking-wider text-[color:var(--c-888888)] hover:text-[color:var(--c-D4AF37)] transition-colors cursor-pointer flex items-center gap-1"
                     >
                       <X className="w-3 h-3" />
                       <span>Clear</span>
@@ -352,7 +353,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
 
                 {allTagsWithCounts.length === 0 ? (
-                  <p className="text-[11px] text-[#555555] italic">
+                  <p className="text-[11px] text-[color:var(--c-555555)] italic">
                     No tags yet. Add tags in the editor to organize entries.
                   </p>
                 ) : (
@@ -370,13 +371,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }}
                           className={`px-2 py-1 rounded-xs text-[11px] font-mono transition-all cursor-pointer border flex items-center gap-1 ${
                             isSelected
-                              ? 'bg-[#2B220C] border-[#D4AF37] text-[#E8C86A] font-medium'
-                              : 'bg-[#141414] border-[#222222] text-[#888888] hover:text-[#D4AF37] hover:border-[#3A331A]'
+                              ? 'bg-[color:var(--c-2B220C)] border-[color:var(--c-D4AF37)] text-[color:var(--c-E8C86A)] font-medium'
+                              : 'bg-[color:var(--c-141414)] border-[color:var(--c-222222)] text-[color:var(--c-888888)] hover:text-[color:var(--c-D4AF37)] hover:border-[color:var(--c-3A331A)]'
                           }`}
                           title={`Show entries tagged #${tag} (${count})`}
                         >
                           <span>#{tag}</span>
-                          <span className={`text-[9px] ${isSelected ? 'text-[#D4AF37]' : 'text-[#555555]'}`}>{count}</span>
+                          <span className={`text-[9px] ${isSelected ? 'text-[color:var(--c-D4AF37)]' : 'text-[color:var(--c-555555)]'}`}>{count}</span>
                         </button>
                       );
                     })}
@@ -389,11 +390,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {selectedTag && (
           <div className="flex items-center gap-2 font-sans">
-            <span className="text-[10px] uppercase tracking-wider text-[#666666]">Tag</span>
+            <span className="text-[10px] uppercase tracking-wider text-[color:var(--c-666666)]">Tag</span>
             <button
               type="button"
               onClick={() => setSelectedTag(null)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#221C0E] border border-[#3D3315] text-[10px] font-mono text-[#D4AF37] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[color:var(--c-221C0E)] border border-[color:var(--c-3D3315)] text-[10px] font-mono text-[color:var(--c-D4AF37)] cursor-pointer"
               title="Clear tag filter"
             >
               <span>#{selectedTag}</span>
@@ -406,10 +407,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* History List */}
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-1.5">
         {filtered.length === 0 ? (
-          <div className="h-48 flex flex-col items-center justify-center text-center p-4 text-[#555555]">
-            <BookOpen className="w-6 h-6 mb-2 stroke-1 text-[#333333]" />
-            <p className="text-xs font-serif text-[#777777]">No entries found</p>
-            <p className="text-[11px] font-sans text-[#555555] mt-1 max-w-[180px]">
+          <div className="h-48 flex flex-col items-center justify-center text-center p-4 text-[color:var(--c-555555)]">
+            <BookOpen className="w-6 h-6 mb-2 stroke-1 text-[color:var(--c-333333)]" />
+            <p className="text-xs font-serif text-[color:var(--c-777777)]">No entries found</p>
+            <p className="text-[11px] font-sans text-[color:var(--c-555555)] mt-1 max-w-[180px]">
               {selectedTag
                 ? `No entries match tag #${selectedTag}.`
                 : 'Write your first thought to begin your private reflection archive.'}
@@ -425,25 +426,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelect(item)}
                 className={`group relative flex items-start gap-2.5 p-3 rounded-sm cursor-pointer transition-all border ${
                   isActive
-                    ? 'bg-[#1A1A1A] border-[#333333] shadow-xs'
-                    : 'bg-transparent border-transparent hover:bg-[#161616] hover:border-[#262626]'
+                    ? 'bg-[color:var(--c-1A1A1A)] border-[color:var(--c-333333)] shadow-xs'
+                    : 'bg-transparent border-transparent hover:bg-[color:var(--c-161616)] hover:border-[color:var(--c-262626)]'
                 }`}
               >
-                <div className="mt-0.5 shrink-0 text-[#D4AF37]">{getModeIcon(item.mode)}</div>
+                <div className="mt-0.5 shrink-0 text-[color:var(--c-D4AF37)]">{getModeIcon(item.mode)}</div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <h3 className={`text-xs font-serif truncate transition-colors ${
-                      isActive ? 'text-[#D4AF37] font-normal' : 'text-[#CCCCCC] group-hover:text-white'
+                      isActive ? 'text-[color:var(--c-D4AF37)] font-normal' : 'text-[color:var(--c-CCCCCC)] group-hover:text-[color:var(--c-FFFFFF)]'
                     }`}>
                       {item.title || 'Untitled Entry'}
                     </h3>
-                    <span className="text-[9px] text-[#555555] font-mono shrink-0">
+                    <span className="text-[9px] text-[color:var(--c-555555)] font-mono shrink-0">
                       {formatDate(item.updatedAt).split(',')[0]}
                     </span>
                   </div>
 
-                  <p className="text-[11px] font-sans text-[#777777] line-clamp-2 leading-relaxed italic">
+                  <p className="text-[11px] font-sans text-[color:var(--c-777777)] line-clamp-2 leading-relaxed italic">
                     {lastMsg ? getSnippet(lastMsg.content, 90) : 'Empty reflection...'}
                   </p>
 
@@ -459,8 +460,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }}
                           className={`px-1.5 py-0.2 rounded-xs border text-[9px] font-mono tracking-tight transition-colors cursor-pointer ${
                             selectedTag === tag
-                              ? 'bg-[#2A210D] border-[#D4AF37] text-[#E5C775]'
-                              : 'bg-[#16140D] border-[#2E2511] text-[#B89B4A] hover:border-[#D4AF37]'
+                              ? 'bg-[color:var(--c-2A210D)] border-[color:var(--c-D4AF37)] text-[color:var(--c-E5C775)]'
+                              : 'bg-[color:var(--c-16140D)] border-[color:var(--c-2E2511)] text-[color:var(--c-B89B4A)] hover:border-[color:var(--c-D4AF37)]'
                           }`}
                           title={`Filter by #${tag}`}
                         >
@@ -468,22 +469,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </span>
                       ))}
                       {item.tags.length > 3 && (
-                        <span className="text-[9px] font-mono text-[#555555]">
+                        <span className="text-[9px] font-mono text-[color:var(--c-555555)]">
                           +{item.tags.length - 3}
                         </span>
                       )}
                     </div>
                   )}
 
-                  <div className="mt-2 flex items-center justify-between gap-1 text-[9px] font-sans uppercase tracking-wider text-[#555555]">
+                  <div className="mt-2 flex items-center justify-between gap-1 text-[9px] font-sans uppercase tracking-wider text-[color:var(--c-555555)]">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[#888888]">{item.mode}</span>
+                      <span className="text-[color:var(--c-888888)]">{item.mode}</span>
                       <span>&bull;</span>
                       <span>{item.messages.length} msgs</span>
                     </div>
                     {item.mood && (
                       <span
-                        className="px-1.5 py-0.2 rounded-xs bg-[#19150C] border border-[#352A14] text-[#D4AF37] font-mono text-[8.5px] lowercase tracking-tight shrink-0"
+                        className="px-1.5 py-0.2 rounded-xs bg-[color:var(--c-19150C)] border border-[color:var(--c-352A14)] text-[color:var(--c-D4AF37)] font-mono text-[8.5px] lowercase tracking-tight shrink-0"
                         title={`Mood inferred: ${item.mood}`}
                       >
                         #{item.mood}
@@ -501,7 +502,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onDelete(item.id);
                     }
                   }}
-                  className="opacity-0 group-hover:opacity-100 p-1 rounded-sm text-[#555555] hover:text-rose-400 hover:bg-[#2A1515] transition-all cursor-pointer"
+                  className="opacity-0 group-hover:opacity-100 p-1 rounded-sm text-[color:var(--c-555555)] hover:text-[color:var(--danger-text)] hover:bg-[color:var(--c-2A1515)] transition-all cursor-pointer"
                   title="Delete entry"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -513,29 +514,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* User Status & Isolation Banner */}
-      <div className="p-4 border-t border-[#222222] bg-[#0D0D0D]">
+      <div className="p-4 border-t border-[color:var(--c-222222)] bg-[color:var(--c-0D0D0D)]">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-sm bg-[#D4AF37] text-black flex items-center justify-center font-bold text-xs font-sans shrink-0">
+            <div className="w-7 h-7 rounded-sm bg-[color:var(--c-D4AF37)] text-[color:var(--on-accent)] flex items-center justify-center font-bold text-xs font-sans shrink-0">
               {userDisplayName ? userDisplayName[0].toUpperCase() : 'U'}
             </div>
             <div className="min-w-0 font-sans">
-              <div className="text-xs font-medium text-[#E0E0E0] truncate">{userDisplayName}</div>
-              <div className="text-[10px] text-[#666666] truncate font-mono">{userEmail}</div>
+              <div className="text-xs font-medium text-[color:var(--c-E0E0E0)] truncate">{userDisplayName}</div>
+              <div className="text-[10px] text-[color:var(--c-666666)] truncate font-mono">{userEmail}</div>
             </div>
           </div>
-          <button
-            id="sidebar-signout-btn"
-            onClick={onSignOut}
-            className="p-1.5 text-[#666666] hover:text-[#D4AF37] hover:bg-[#1A1A1A] rounded-sm transition-colors cursor-pointer"
-            title="Sign Out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <ThemePicker />
+            <button
+              id="sidebar-signout-btn"
+              onClick={onSignOut}
+              className="p-1.5 text-[color:var(--c-666666)] hover:text-[color:var(--c-D4AF37)] hover:bg-[color:var(--c-1A1A1A)] rounded-sm transition-colors cursor-pointer"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm bg-[#141414] border border-[#222222] text-[9px] font-sans uppercase tracking-widest text-[#777777]">
-          <Shield className="w-3 h-3 text-[#D4AF37] shrink-0" />
+        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm bg-[color:var(--c-141414)] border border-[color:var(--c-222222)] text-[9px] font-sans uppercase tracking-widest text-[color:var(--c-777777)]">
+          <Shield className="w-3 h-3 text-[color:var(--c-D4AF37)] shrink-0" />
           <span className="truncate">Scoped Path: /users/{userDisplayName.toLowerCase().slice(0, 8)}...</span>
         </div>
       </div>

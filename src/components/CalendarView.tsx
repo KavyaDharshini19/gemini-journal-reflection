@@ -134,32 +134,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const getModeIcon = (mode: string) => {
     switch (mode) {
       case 'summarize':
-        return <FileText className="w-3.5 h-3.5 text-blue-400" />;
+        return <FileText className="w-3.5 h-3.5 text-[color:var(--icon-blue)]" />;
       case 'brainstorm':
-        return <Lightbulb className="w-3.5 h-3.5 text-amber-400" />;
+        return <Lightbulb className="w-3.5 h-3.5 text-[color:var(--icon-amber)]" />;
       default:
-        return <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />;
+        return <Sparkles className="w-3.5 h-3.5 text-[color:var(--c-D4AF37)]" />;
     }
   };
 
   const today = new Date();
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#080808] text-[#E0E0E0] overflow-hidden font-serif">
+    <div className="flex-1 flex flex-col h-full bg-[color:var(--c-080808)] text-[color:var(--c-E0E0E0)] overflow-hidden font-serif">
       {/* Top Bar / Header */}
-      <header className="min-h-14 sm:h-16 px-3 sm:px-6 py-2 sm:py-0 border-b border-[#222222] bg-[#0E0E0E] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <header className="min-h-14 sm:h-16 px-3 sm:px-6 py-2 sm:py-0 border-b border-[color:var(--c-222222)] bg-[color:var(--c-0E0E0E)] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-sm bg-[#161616] border border-[#2B2B2B] flex items-center justify-center text-[#D4AF37]">
+          <div className="w-8 h-8 rounded-sm bg-[color:var(--c-161616)] border border-[color:var(--c-2B2B2B)] flex items-center justify-center text-[color:var(--c-D4AF37)]">
             <CalendarIcon className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-base font-normal tracking-wide text-[#EAEAEA] flex items-center gap-2">
+            <h1 className="text-base font-normal tracking-wide text-[color:var(--c-EAEAEA)] flex items-center gap-2">
               Calendar Archive
-              <span className="hidden sm:inline text-[10px] font-sans font-semibold uppercase tracking-widest text-[#D4AF37] px-2 py-0.5 rounded-xs bg-[#1A1812] border border-[#3D3318]">
+              <span className="hidden sm:inline text-[10px] font-sans font-semibold uppercase tracking-widest text-[color:var(--c-D4AF37)] px-2 py-0.5 rounded-xs bg-[color:var(--c-1A1812)] border border-[color:var(--c-3D3318)]">
                 Chronological
               </span>
             </h1>
-            <p className="hidden sm:block text-[11px] font-sans text-[#777777]">
+            <p className="hidden sm:block text-[11px] font-sans text-[color:var(--c-777777)]">
               Browse your private reflections organized by their original creation timestamp
             </p>
           </div>
@@ -169,26 +169,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <button
             id="calendar-today-btn"
             onClick={handleGoToToday}
-            className="px-3 py-1.5 rounded-sm border border-[#2A2A2A] bg-[#141414] hover:border-[#D4AF37] hover:text-[#D4AF37] text-xs text-[#CCCCCC] transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-sm border border-[color:var(--c-2A2A2A)] bg-[color:var(--c-141414)] hover:border-[color:var(--c-D4AF37)] hover:text-[color:var(--c-D4AF37)] text-xs text-[color:var(--c-CCCCCC)] transition-colors cursor-pointer"
           >
             Today
           </button>
-          <div className="flex items-center rounded-sm border border-[#2A2A2A] bg-[#141414]">
+          <div className="flex items-center rounded-sm border border-[color:var(--c-2A2A2A)] bg-[color:var(--c-141414)]">
             <button
               id="calendar-prev-month-btn"
               onClick={handlePrevMonth}
-              className="p-2 hover:bg-[#202020] text-[#888888] hover:text-white rounded-l-sm transition-colors cursor-pointer"
+              className="p-2 hover:bg-[color:var(--c-202020)] text-[color:var(--c-888888)] hover:text-[color:var(--c-FFFFFF)] rounded-l-sm transition-colors cursor-pointer"
               title="Previous Month"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="px-2 sm:px-3 text-xs font-medium text-[#E0E0E0] min-w-[110px] sm:min-w-[130px] text-center">
+            <span className="px-2 sm:px-3 text-xs font-medium text-[color:var(--c-E0E0E0)] min-w-[110px] sm:min-w-[130px] text-center">
               {formatMonthYear(currentMonthDate)}
             </span>
             <button
               id="calendar-next-month-btn"
               onClick={handleNextMonth}
-              className="p-2 hover:bg-[#202020] text-[#888888] hover:text-white rounded-r-sm transition-colors cursor-pointer"
+              className="p-2 hover:bg-[color:var(--c-202020)] text-[color:var(--c-888888)] hover:text-[color:var(--c-FFFFFF)] rounded-r-sm transition-colors cursor-pointer"
               title="Next Month"
             >
               <ChevronRight className="w-4 h-4" />
@@ -200,10 +200,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Main Content: Split Grid & Day Detail */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Left: Monthly Calendar Grid */}
-        <div className={`flex-1 p-3 sm:p-6 overflow-y-auto flex-col justify-start border-r border-[#1C1C1C] ${mobileStep === 'day' ? 'hidden lg:flex' : 'flex'}`}>
-          <div className="max-w-3xl w-full mx-auto bg-[#0F0F0F] border border-[#222222] rounded-sm p-2.5 sm:p-5 shadow-xs">
+        <div className={`flex-1 p-3 sm:p-6 overflow-y-auto flex-col justify-start border-r border-[color:var(--c-1C1C1C)] ${mobileStep === 'day' ? 'hidden lg:flex' : 'flex'}`}>
+          <div className="max-w-3xl w-full mx-auto bg-[color:var(--c-0F0F0F)] border border-[color:var(--c-222222)] rounded-sm p-2.5 sm:p-5 shadow-xs">
             {/* Weekday Labels */}
-            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 sm:mb-3 text-center font-sans text-[10px] sm:text-[11px] font-semibold tracking-wider text-[#666666] uppercase">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 sm:mb-3 text-center font-sans text-[10px] sm:text-[11px] font-semibold tracking-wider text-[color:var(--c-666666)] uppercase">
               <span>Sun</span>
               <span>Mon</span>
               <span>Tue</span>
@@ -230,32 +230,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     }}
                     className={`h-14 sm:h-20 p-1.5 sm:p-2 rounded-sm text-left flex flex-col justify-between transition-all cursor-pointer relative border ${
                       isSelected
-                        ? 'bg-[#1C180E] border-[#D4AF37] ring-1 ring-[#D4AF37]/50 shadow-md'
+                        ? 'bg-[color:var(--c-1C180E)] border-[color:var(--c-D4AF37)] ring-1 ring-[color:var(--c-D4AF37)]/50 shadow-md'
                         : hasEntries
-                        ? 'bg-[#151515] border-[#292929] hover:border-[#444444] hover:bg-[#1A1A1A]'
+                        ? 'bg-[color:var(--c-151515)] border-[color:var(--c-292929)] hover:border-[color:var(--c-444444)] hover:bg-[color:var(--c-1A1A1A)]'
                         : item.isCurrentMonth
-                        ? 'bg-[#111111] border-[#1C1C1C] hover:border-[#2E2E2E] hover:bg-[#161616]'
-                        : 'bg-[#0B0B0B] border-transparent opacity-40 hover:opacity-75'
+                        ? 'bg-[color:var(--c-111111)] border-[color:var(--c-1C1C1C)] hover:border-[color:var(--c-2E2E2E)] hover:bg-[color:var(--c-161616)]'
+                        : 'bg-[color:var(--c-0B0B0B)] border-transparent opacity-40 hover:opacity-75'
                     }`}
                   >
                     {/* Top Row: Date Number & Today Indicator */}
-                    <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center justify-between gap-1 w-full">
                       <span
                         className={`text-xs font-mono font-medium ${
                           isSelected
-                            ? 'text-[#D4AF37] font-bold'
+                            ? 'text-[color:var(--c-D4AF37)] font-bold'
                             : isTodayDate
-                            ? 'text-white font-bold underline decoration-[#D4AF37] underline-offset-2'
+                            ? 'text-[color:var(--c-FFFFFF)] font-bold underline decoration-[color:var(--c-D4AF37)] underline-offset-2'
                             : item.isCurrentMonth
-                            ? 'text-[#CCCCCC]'
-                            : 'text-[#555555]'
+                            ? 'text-[color:var(--c-CCCCCC)]'
+                            : 'text-[color:var(--c-555555)]'
                         }`}
                       >
                         {item.date.getDate()}
                       </span>
 
                       {isTodayDate && (
-                        <span className="hidden sm:inline text-[8px] font-sans uppercase tracking-tighter px-1 py-0.2 bg-[#D4AF37] text-black font-bold rounded-xs">
+                        <span className="hidden sm:inline shrink-0 text-[6px] leading-none font-sans uppercase tracking-tight px-[3px] py-[2px] bg-[color:var(--c-D4AF37)] text-[color:var(--on-accent)] font-bold rounded-xs">
                           Today
                         </span>
                       )}
@@ -265,8 +265,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <div className="w-full flex items-center justify-between min-h-[16px]">
                       {hasEntries ? (
                         <div className="flex items-center gap-1.5 w-full">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-pulse" />
-                          <span className="text-[10px] font-sans font-medium text-[#D4AF37] truncate">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--c-D4AF37)] animate-pulse" />
+                          <span className="text-[10px] font-sans font-medium text-[color:var(--c-D4AF37)] truncate">
                             {item.entryCount}
                             <span className="hidden sm:inline"> {item.entryCount === 1 ? 'entry' : 'entries'}</span>
                           </span>
@@ -283,24 +283,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {/* Right: Selected Day Entries Detail Panel */}
-        <div className={`w-full lg:w-[420px] shrink-0 bg-[#0B0B0B] flex-col h-full overflow-hidden border-t lg:border-t-0 ${mobileStep === 'grid' ? 'hidden lg:flex' : 'flex'}`}>
+        <div className={`w-full lg:w-[420px] shrink-0 bg-[color:var(--c-0B0B0B)] flex-col h-full overflow-hidden border-t lg:border-t-0 ${mobileStep === 'grid' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Day Detail Header */}
-          <div className="p-3 sm:p-5 border-b border-[#202020] bg-[#0E0E0E] flex items-center justify-between gap-2 shrink-0">
+          <div className="p-3 sm:p-5 border-b border-[color:var(--c-202020)] bg-[color:var(--c-0E0E0E)] flex items-center justify-between gap-2 shrink-0">
             <button
               id="calendar-back-btn"
               type="button"
               onClick={() => setMobileStep('grid')}
-              className="lg:hidden w-9 h-9 shrink-0 flex items-center justify-center rounded-sm border border-[#2A2A2A] bg-[#141414] text-[#D4AF37] hover:border-[#D4AF37] cursor-pointer"
+              className="lg:hidden w-9 h-9 shrink-0 flex items-center justify-center rounded-sm border border-[color:var(--c-2A2A2A)] bg-[color:var(--c-141414)] text-[color:var(--c-D4AF37)] hover:border-[color:var(--c-D4AF37)] cursor-pointer"
               aria-label="Back to calendar"
               title="Back to calendar"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="flex-1 min-w-0">
-              <span className="text-[10px] font-sans uppercase tracking-widest text-[#777777] block mb-0.5">
+              <span className="text-[10px] font-sans uppercase tracking-widest text-[color:var(--c-777777)] block mb-0.5">
                 Selected Date
               </span>
-              <h2 className="text-sm font-serif font-normal text-[#EAEAEA]">
+              <h2 className="text-sm font-serif font-normal text-[color:var(--c-EAEAEA)]">
                 {formatDateOnly(selectedDate)}
               </h2>
             </div>
@@ -308,8 +308,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               id="calendar-selected-count-badge"
               className={`text-xs font-sans px-2.5 py-1 rounded-sm border ${
                 selectedDayEntries.length > 0
-                  ? 'bg-[#18150D] border-[#3D3318] text-[#D4AF37] font-semibold'
-                  : 'bg-[#141414] border-[#222222] text-[#666666]'
+                  ? 'bg-[color:var(--c-18150D)] border-[color:var(--c-3D3318)] text-[color:var(--c-D4AF37)] font-semibold'
+                  : 'bg-[color:var(--c-141414)] border-[color:var(--c-222222)] text-[color:var(--c-666666)]'
               }`}
             >
               {selectedDayEntries.length} {selectedDayEntries.length === 1 ? 'Entry' : 'Entries'}
@@ -321,13 +321,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             {selectedDayEntries.length === 0 ? (
               <div
                 id="calendar-empty-state"
-                className="h-full flex flex-col items-center justify-center text-center p-6 border border-dashed border-[#222222] rounded-sm bg-[#0E0E0E]/40"
+                className="h-full flex flex-col items-center justify-center text-center p-6 border border-dashed border-[color:var(--c-222222)] rounded-sm bg-[color:var(--c-0E0E0E)]/40"
               >
-                <div className="w-12 h-12 rounded-full bg-[#141414] border border-[#282828] flex items-center justify-center text-[#555555] mb-4">
-                  <CalendarX className="w-6 h-6 stroke-1 text-[#666666]" />
+                <div className="w-12 h-12 rounded-full bg-[color:var(--c-141414)] border border-[color:var(--c-282828)] flex items-center justify-center text-[color:var(--c-555555)] mb-4">
+                  <CalendarX className="w-6 h-6 stroke-1 text-[color:var(--c-666666)]" />
                 </div>
-                <h3 className="text-sm font-serif text-[#CCCCCC] mb-1.5">No entries recorded on this day</h3>
-                <p className="text-xs font-sans text-[#777777] leading-relaxed max-w-xs">
+                <h3 className="text-sm font-serif text-[color:var(--c-CCCCCC)] mb-1.5">No entries recorded on this day</h3>
+                <p className="text-xs font-sans text-[color:var(--c-777777)] leading-relaxed max-w-xs">
                   No reflection or journaling sessions were created on {formatDateOnly(selectedDate)}.
                 </p>
               </div>
@@ -339,35 +339,35 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <div
                       key={entry.id}
                       id={`calendar-entry-card-${entry.id}`}
-                      className="group p-4 rounded-sm border border-[#222222] bg-[#121212] hover:bg-[#161616] hover:border-[#383838] transition-all flex flex-col gap-2.5"
+                      className="group p-4 rounded-sm border border-[color:var(--c-222222)] bg-[color:var(--c-121212)] hover:bg-[color:var(--c-161616)] hover:border-[color:var(--c-383838)] transition-all flex flex-col gap-2.5"
                     >
                       {/* Top row: Mode badge & Creation time */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-[#1A1A1A] border border-[#2A2A2A] text-[10px] font-sans uppercase tracking-wider text-[#AAAAAA]">
+                          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-[color:var(--c-1A1A1A)] border border-[color:var(--c-2A2A2A)] text-[10px] font-sans uppercase tracking-wider text-[color:var(--c-AAAAAA)]">
                             {getModeIcon(entry.mode)}
                             <span>{entry.mode}</span>
                           </div>
                           {entry.isHidden && (
-                            <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-[#1C160B] border border-[#3E3014] text-[10px] font-mono uppercase tracking-wider text-[#D4AF37]">
+                            <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-[color:var(--c-1C160B)] border border-[color:var(--c-3E3014)] text-[10px] font-mono uppercase tracking-wider text-[color:var(--c-D4AF37)]">
                               <Lock className="w-2.5 h-2.5" />
                               <span>Vault</span>
                             </div>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 text-[11px] font-mono text-[#777777]">
-                          <Clock className="w-3 h-3 text-[#555555]" />
+                        <div className="flex items-center gap-1 text-[11px] font-mono text-[color:var(--c-777777)]">
+                          <Clock className="w-3 h-3 text-[color:var(--c-555555)]" />
                           <span>{formatTimeOnly(entry.createdAt)}</span>
                         </div>
                       </div>
 
                       {/* Title */}
-                      <h3 className="text-sm font-serif font-medium text-[#E0E0E0] group-hover:text-[#D4AF37] transition-colors leading-snug">
+                      <h3 className="text-sm font-serif font-medium text-[color:var(--c-E0E0E0)] group-hover:text-[color:var(--c-D4AF37)] transition-colors leading-snug">
                         {entry.title || 'Untitled Entry'}
                       </h3>
 
                       {/* Snippet */}
-                      <p className="text-xs font-sans text-[#777777] line-clamp-2 leading-relaxed italic">
+                      <p className="text-xs font-sans text-[color:var(--c-777777)] line-clamp-2 leading-relaxed italic">
                         {lastMsg ? getSnippet(lastMsg.content, 120) : 'Empty reflection...'}
                       </p>
 
@@ -377,7 +377,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           {entry.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="px-1.5 py-0.2 rounded-xs bg-[#19160E] border border-[#352D17] text-[#D4AF37] text-[10px] font-mono tracking-tight"
+                              className="px-1.5 py-0.2 rounded-xs bg-[color:var(--c-19160E)] border border-[color:var(--c-352D17)] text-[color:var(--c-D4AF37)] text-[10px] font-mono tracking-tight"
                             >
                               #{tag}
                             </span>
@@ -386,15 +386,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       )}
 
                       {/* Bottom row: messages count & Open button */}
-                      <div className="pt-2 border-t border-[#1C1C1C] flex items-center justify-between">
-                        <span className="text-[10px] font-sans text-[#555555]">
+                      <div className="pt-2 border-t border-[color:var(--c-1C1C1C)] flex items-center justify-between">
+                        <span className="text-[10px] font-sans text-[color:var(--c-555555)]">
                           {entry.messages.length} {entry.messages.length === 1 ? 'message' : 'messages'}
                         </span>
 
                         <button
                           id={`open-entry-btn-${entry.id}`}
                           onClick={() => onSelectEntry(entry)}
-                          className="flex items-center gap-1.5 text-xs font-sans font-semibold text-[#D4AF37] hover:text-[#F3D575] cursor-pointer transition-colors"
+                          className="flex items-center gap-1.5 text-xs font-sans font-semibold text-[color:var(--c-D4AF37)] hover:text-[color:var(--c-F3D575)] cursor-pointer transition-colors"
                         >
                           <span>Open Reflection</span>
                           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
